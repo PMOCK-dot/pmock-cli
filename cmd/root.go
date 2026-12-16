@@ -162,7 +162,7 @@ func newRootWithSkills(catalog *spec.Catalog, includeMCP bool, skills fs.FS) *co
 		Short: "PMOCK open API command line client",
 		Long: `pmock-cli talks to the PMOCK open API with a team access key.
 
-It is standalone: no PMOCK desktop client, no local session, no Electron.
+Cloud commands are standalone. Local rpa editor and rpa screen require the PMOCK desktop client.
 Credentials are read from ~/.pmock-cli/config.json or from PMOCK_ACCESS_KEY /
 PMOCK_SECRET_KEY.
 
@@ -236,6 +236,7 @@ func addExtraCommands(root *cobra.Command, g *globals) {
 	phoneFile := ensureGroup(root, []string{"phone", "file"})
 	phoneFile.AddCommand(newPhoneFileUploadCmd(g))
 	root.AddCommand(newWatchCmd(g))
+	addEditorCommands(root)
 }
 
 func addCatalog(root *cobra.Command, catalog *spec.Catalog, g *globals) {

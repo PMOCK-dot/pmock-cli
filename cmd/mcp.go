@@ -31,6 +31,7 @@ import (
 )
 
 const mcpInstructions = "PMOCK cloud phone management via pmock-cli. " +
+	"For local RPA authoring use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
 	"Each tool dispatches on an 'action' parameter; pass CLI flags via the 'params' object " +
 	"(keys are flag names without '--', values are string/number/boolean/array; nested " +
 	"objects can be passed as the 'json' key). Call pmock_help before an unfamiliar action, " +
@@ -168,6 +169,7 @@ func newMCPCmd(catalog *spec.Catalog, skills fs.FS) *cobra.Command {
 
 			s.registerHelp(srv)
 			s.registerDocs(srv)
+			registerEditorTools(srv)
 			for _, t := range s.tools {
 				s.registerTool(srv, t)
 			}

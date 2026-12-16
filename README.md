@@ -24,7 +24,7 @@ PMOCK 开放 API 的命令行客户端。用团队的 **Access Key / Secret Key*
 | 📁 文件 | 扫描、上传（自动分片 + MD5）、下载 |
 | 🧩 应用 | 列表、安装、升级、启停、团队应用库 |
 | 🌐 网络 | 代理与代理组、连通性检测 |
-| 🤖 RPA | 模板与定时任务 |
+| 🤖 RPA | 模板、定时任务、本地编辑器与手机观察 |
 | 💰 账单 | 钱包余额、充值套餐、消费 / 充值流水 |
 | 🏢 平台 | 商品与 SKU、品牌、标签、团队成员与授权 |
 
@@ -166,7 +166,7 @@ Windows：PowerShell 用 `$env:PMOCK_ACCESS_KEY = "AK..."`，cmd 用 `set PMOCK_
 | `phone file` | 文件扫描、下载、上传 |
 | `app` | 应用列表、安装、升级、启停 |
 | `network` | 代理与网络检测 |
-| `rpa` | RPA 模板与任务 |
+| `rpa` | RPA 模板、任务、本地流程编辑与观察 |
 | `product` | 商品、SKU、价格 |
 | `team` | 团队成员 |
 | `auth` / `config` | 鉴权与配置 |
@@ -384,7 +384,7 @@ pmock-cli phone list --format table
 
 说明：
 
-- `PMOCK_ACCESS_KEY` / `PMOCK_SECRET_KEY` 必填，可从 PMOCK 客户端获取
+- 开放 API 工具需要 `PMOCK_ACCESS_KEY` / `PMOCK_SECRET_KEY`，可从 PMOCK 客户端获取
 - `PMOCK_BASE_URL` 可选，默认 `https://user.pmock.com/api`
 - 环境变量优先级高于配置文件（`~/.pmock-cli/config.json`）；`env` 块可以整个省略，先跑一次
 `pmock-cli config init` —— MCP 服务器和 CLI 共享同一份配置
@@ -417,13 +417,34 @@ Bearer token 上报。客户端没启动、端口/token 过期或请求超时都
 
 需要客户端包含 `POST /agent-event` 端点；没有该端点的旧客户端会自动 404，CLI 忽略。
 
+### RPA 编辑器与手机观察（本地）
+
+使用配套版本的 PMOCK 桌面端，打开流程，在编辑器「更多 → AI 协作」中开启「允许 AI 操作」。沿用已有的 `pmock-cli mcp` 配置。模板、任务和进度查询依旧使用开放 API。
+
+```bash
+pmock-cli rpa editor sessions
+pmock-cli rpa editor edit --describe
+pmock-cli rpa editor get --session-id e7
+pmock-cli rpa screen observe --session-id e7 --json '{"image":true}'
+pmock-cli rpa editor validate --session-id e7
+```
+
+将 `e7` 换成实际会话 ID。只有一个协作窗口时可省略 `--session-id`。命令输出为 JSON，`content` 包含文本和可选的 Base64 图片。`PMOCK_CLIENT_LINK=0` 会禁用本地调用。
+
+| MCP 工具 | action |
+| --- | --- |
+| `pmock_rpa_editor` | `sessions`、`info`、`get`、`edit`、`validate`、`run`、`save` |
+| `pmock_rpa_screen` | `observe`、`act` |
+
+例如先向 `pmock_rpa_editor` 传 `{"action":"edit","describe":true}` 查看参数，再将操作放进 `params.ops`，将会话 ID 放进 `params.sessionId`。保存需在编辑器确认。执行超时请先检查流程或设备状态，避免重复操作。
+
 ## 项目结构
 
 ```text
 cmd/            命令定义（cobra），每个命令组一个文件
 internal/
   client/       HTTP 客户端、请求签名、响应信封
-  clientbridge/ 向本机 PMOCK 客户端上报 Agent 活动 / 数据变更
+  clientbridge/ 向本机 PMOCK 客户端上报活动、调用 RPA 编辑器
   config/       配置文件与环境变量解析
   output/       JSON / pretty / table 三种渲染
   progress/     长任务进度状态归一
