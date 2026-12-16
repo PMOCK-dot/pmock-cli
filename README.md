@@ -136,6 +136,14 @@ pmock-cli doctor
 npx skills@latest add PMOCK-dot/pmock-cli -g --all -y
 ```
 
+编写或修改流程用 [pmock-rpa-scripting](skills/pmock-rpa-scripting/SKILL.md)，管理云端模板和定时任务用 [pmock-rpa](skills/pmock-rpa/SKILL.md)。只安装脚本编写指南：
+
+```bash
+npx skills@latest add PMOCK-dot/pmock-cli --skill pmock-rpa-scripting -g -y
+```
+
+只配置了 MCP 时，可通过 `pmock_docs` 传 `{"command":"pmock-rpa-scripting"}` 阅读内置指南。追加主题名可读参考页，例如 `{"command":"pmock-rpa-scripting node-selection"}`。另两个主题为 `modular-patterns` 和 `flow-protocol`。
+
 ---
 
 ## 配置与环境变量
@@ -452,7 +460,7 @@ internal/
   spec/         OpenAPI 目录解析
   auth/ build/ exitcode/ phonefile/
 openapi/        pmock-openapi.yaml + overlay.yaml（命令的唯一事实来源）
-skills/         给外部 Agent 的技能包（make skills 生成）
+skills/         给外部 Agent 的技能包（命令文档自动生成，通用和脚本指南手写）
 scripts/        install.sh、打包与 npm 发布
 Formula/        Homebrew formula
 ```

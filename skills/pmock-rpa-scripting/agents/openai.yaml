@@ -1,0 +1,4 @@
+interface:
+  display_name: "PMOCK RPA Scripting"
+  short_description: "按节点适用场景用独立嵌套容器模块化编写 PMOCK RPA 流程"
+  default_prompt: "使用 $pmock-rpa-scripting 按节点适用场景、独立嵌套循环容器和禁止固定等待/坐标的约束，编写并验证这个 PMOCK RPA 流程。"

@@ -31,7 +31,7 @@ import (
 )
 
 const mcpInstructions = "PMOCK cloud phone management via pmock-cli. " +
-	"For local RPA authoring use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
+	"For local RPA authoring read pmock_docs with command pmock-rpa-scripting, then use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
 	"Each tool dispatches on an 'action' parameter; pass CLI flags via the 'params' object " +
 	"(keys are flag names without '--', values are string/number/boolean/array; nested " +
 	"objects can be passed as the 'json' key). Call pmock_help before an unfamiliar action, " +
@@ -85,7 +85,7 @@ type helpArgs struct {
 }
 
 type docsArgs struct {
-	Command string `json:"command" jsonschema:"command path without the binary name, e.g. phone list; empty lists the available skills"`
+	Command string `json:"command" jsonschema:"command path (phone list), skill name (pmock-rpa-scripting), or skill and topic (pmock-rpa-scripting flow-protocol); empty lists skills"`
 }
 
 type mcpAction struct {
@@ -246,7 +246,7 @@ func (s *mcpServer) registerDocs(srv *mcp.Server) {
 		Name: "pmock_docs",
 		Description: "Read the reference page of a command: purpose, flags, examples, response " +
 			"fields and error handling. Prefer this over pmock_help when you need to know what a " +
-			"response contains or how calls chain. An empty command lists the available skills.",
+			"response contains or how calls chain. Pass a skill name or a skill and topic (e.g. pmock-rpa-scripting flow-protocol). An empty command lists skills.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, args docsArgs) (*mcp.CallToolResult, any, error) {
 		return s.docsResult(args.Command), nil, nil
 	})
@@ -261,12 +261,15 @@ func (s *mcpServer) docsResult(rawCommand string) *mcp.CallToolResult {
 			return mcpError("no embedded reference pages; use pmock_help for flag help")
 		}
 		return mcpText("Reference pages are grouped into skills:\n- " + strings.Join(names, "\n- ") +
-			"\n\nCall pmock_docs with a command path, e.g. \"phone list\".")
+			"\n\nCall pmock_docs with a command path (phone list), a skill name (pmock-rpa-scripting), or a skill and topic (pmock-rpa-scripting node-selection).")
 	}
 	for _, p := range strings.Fields(command) {
 		if !commandTokenRe.MatchString(p) {
 			return mcpError("invalid command token: " + p)
 		}
+	}
+	if guide, ok := readSkillGuide(s.skills, command); ok {
+		return mcpText(guide)
 	}
 	// An alias ("phone ls") is a real way to name the command, so it has to
 	// find the page its canonical form owns.

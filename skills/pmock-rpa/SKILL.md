@@ -1,7 +1,7 @@
 ---
 name: pmock-rpa
 version: 1.0.0
-description: "PMOCK RPA management: flow templates (market, team list, collect, delete) and scheduled tasks (add, list, get, details, update, stop, retry, delete). Use when automating repeated app workflows on PMOCK cloud phones."
+description: "PMOCK RPA management: flow templates (market, team list, collect, delete) and scheduled tasks (add, list, get, details, update, stop, retry, delete). Use when managing templates or scheduled tasks. For authoring flows, use pmock-rpa-scripting."
 metadata:
   requires:
     bins: ["pmock-cli"]
@@ -10,7 +10,7 @@ metadata:
 
 # PMOCK RPA（rpa）
 
-RPA 分两层：`rpa template` 管理流程模板（从市场收集、删除），`rpa task` 管理按模板下发的定时任务。下发、停止、重试都作用于任务 ID，不是手机 ID。
+编写或调试流程请用 `pmock-rpa-scripting`。云端管理分两层：`rpa template` 管理流程模板（从市场收集、删除），`rpa task` 管理按模板下发的定时任务。下发、停止、重试都作用于任务 ID，不是手机 ID。
 
 **先读 [`../pmock-shared/SKILL.md`](../pmock-shared/SKILL.md)**：认证、响应信封、退出码和风险确认规则都在那里，本文件只描述命令本身。
 

@@ -144,6 +144,24 @@ func readReference(skills fs.FS, command string) (string, bool) {
 	return "", false
 }
 
+// readSkillGuide resolves a skill name and an optional reference topic.
+// docsResult validates the command tokens before calling this helper.
+func readSkillGuide(skills fs.FS, command string) (string, bool) {
+	parts := strings.Fields(command)
+	if skills == nil || len(parts) == 0 || len(parts) > 2 || !strings.HasPrefix(parts[0], "pmock-") {
+		return "", false
+	}
+	page := "SKILL.md"
+	if len(parts) == 2 {
+		page = referencePage(parts[1])
+	}
+	data, err := fs.ReadFile(skills, parts[0]+"/"+page)
+	if err != nil {
+		return "", false
+	}
+	return strings.TrimSpace(string(data)), true
+}
+
 // skillNames lists the skill directories, for "what can I read" answers.
 func skillNames(skills fs.FS) []string {
 	if skills == nil {

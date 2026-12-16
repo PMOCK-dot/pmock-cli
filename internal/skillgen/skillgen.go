@@ -3,9 +3,8 @@
 //
 // OpenAPI plus overlay.yaml stay the single source of truth: one reference
 // page is generated per public command, so the agent-facing docs cannot drift
-// from the CLI surface. Only skills/pmock-shared is hand-written, because it
-// describes conventions no spec field carries (access keys, envelope, exit
-// codes, risk confirmation).
+// from the CLI surface. The shared and RPA scripting guides are hand-written
+// because their workflows are not part of the command catalog.
 package skillgen
 
 import (
@@ -144,8 +143,8 @@ func DefaultSkills() []Skill {
 			Title: "PMOCK RPA（rpa）",
 			Description: "PMOCK RPA management: flow templates (market, team list, collect, delete) " +
 				"and scheduled tasks (add, list, get, details, update, stop, retry, delete). " +
-				"Use when automating repeated app workflows on PMOCK cloud phones.",
-			Intent: "RPA 分两层：`rpa template` 管理流程模板（从市场收集、删除），" +
+				"Use when managing templates or scheduled tasks. For authoring flows, use pmock-rpa-scripting.",
+			Intent: "编写或调试流程请用 `pmock-rpa-scripting`。云端管理分两层：`rpa template` 管理流程模板（从市场收集、删除），" +
 				"`rpa task` 管理按模板下发的定时任务。下发、停止、重试都作用于任务 ID，不是手机 ID。",
 			CliHelp:  "pmock-cli rpa --help",
 			Prefixes: [][]string{{"rpa"}},
