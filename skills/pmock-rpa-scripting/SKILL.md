@@ -22,11 +22,13 @@ metadata:
 | `pmock_rpa_screen` | observe、act | `{"action":"observe","params":{"sessionId":"e7"}}` |
 | `pmock_rpa_screen` | act 的具体手势放在 params.action | `{"action":"act","params":{"sessionId":"e7","action":"tap","target":{"ref":"r12"},"record":true}}` |
 
-示例中的 `e7` 和 `r12` 必须替换为实际会话和最新观察结果。编辑前先用 `editor get` 读取原流程，将协议示例中的操作对象依次放入 `params.ops` 数组。每个动作都可用顶层 `describe:true` 查询参数。用终端时，简写对应 `pmock-cli rpa editor edit --describe`、`pmock-cli rpa screen observe --session-id e7` 等命令。
+示例中的 `e7` 和 `r12` 必须替换为实际会话和最新观察结果。编辑前用 `editor get` 的 `params.view:"outline"` 查看模块树；只读目标模块用 `view:"module",moduleId`，必要时才读默认完整流程，将协议示例中的操作对象依次放入 `params.ops` 数组。每个动作都可用顶层 `describe:true` 查询参数。用终端时，简写对应 `pmock-cli rpa editor edit --describe`、`pmock-cli rpa screen observe --session-id e7` 等命令。
 
 切换设备、流程或重新开启协作后重新查询会话。遇到 `STALE_REF` 重新观察；超时、录制失败（`RECORD_FAILED`）或后续观察失败（`OBSERVE_FAILED`）时，动作可能已在手机执行，先核对屏幕和流程，避免重放。
 
 只通过 MCP 阅读时，向 `pmock_docs` 传 `{"command":"pmock-rpa-scripting flow-protocol"}` 打开协议，替换末尾主题为 `node-selection` 或 `modular-patterns` 可查另外两页。
+
+首次连接时用 `describe:true` 核对所需参数，同一会话复用结果。旧版桌面端若不支持下述扩展，改用默认 get、文本 validate 和 act 返回的新屏幕，手动确认唯一性与预期状态；不要为补做检查而重放动作。
 
 ## 硬约束
 
@@ -39,20 +41,17 @@ metadata:
 
 1. **确认会话与设备。** 先调用 `editor sessions`；有多个会话时明确使用哪个 `sessionId`，再用 `editor info` 确认流程、手机和屏幕尺寸。
 2. **先设计模块容器树。** 对非平凡流程，先列出 `[主流程] → 各模块 → 子模块` 的嵌套关系，以及每个模块的进入状态、负责结果、退出状态、失败策略。每个模块都规划为独立 `type:1000` 容器，不能只做名称分段。
-3. **按场景选节点。** 添加节点前先说明“它在当前场景负责什么”，并先在 [references/node-selection.md](references/node-selection.md) 中找到该节点。该表覆盖左侧「新增动作」注册表的全部节点，逐项列出适用场景、不适用场景和替代方案；不要因为某个节点能执行就拿来兜底。
-4. **观察后操作。** 用 `screen observe` 读取当前屏幕；用最新 `ref` 调 `screen act`，需要录制时在同一次调用传 `params.record`，成功后检查生成的步骤。每次动作后重新观察，ref 会失效。没有可定位元素时继续观察或等待元素，不能用坐标硬点。
+3. **按需查表。** 常用动作直接录制。遇到陌生节点、字段或嵌套结构才按末尾索引查对应参考，同一会话复用已读内容。
+4. **观察后操作。** 首次 `screen observe`，随后直接复用 `act` 返回屏幕的新 ref；仅无新屏、页面另有变化或引用过期时补观察。手势传 `requireUnique:true`，不唯一时收紧条件。例：`{"action":"act","params":{"action":"tap","target":{"ref":"r12"},"requireUnique":true,"record":true,"expect":{"anyOf":[{"visible":{"id":"com.shop:id/list"}},{"visible":{"text":"暂无结果"}}]},"timeoutMs":5000}}`。也支持 `gone`、`allOf`。expect 只验证真机状态，模板需要等待时另加等待元素节点。查看末尾 JSON 的 dispatched、actionSucceeded、recorded、observed、expectationMet；超时也可能已录制，禁止盲目重放。
 5. **搭容器骨架、填模块。** 按容器树创建骨架：先在当前作用域录制或添加模块内普通步骤，用 `wrap_loop` 封装成模块容器；单次模块使用 `boxType:1`、`timesRange:["1","1"]`。再把同层模块容器封装进 `[主流程]` 或父模块容器，最后在模块内部补 IF、子模块和变量。
-6. **校验再试跑。** 先 `editor validate`，再按 [references/flow-protocol.md](references/flow-protocol.md) 的硬约束自查容器层级、等待和定位方式，然后 `editor run`。试跑失败时看返回的失败屏幕，修最小模块后重跑；结构合法不等于流程可用。
+6. **校验再试跑。** 用 `editor validate` 传 `params.format:"json"`，按 issues 的 stepId 和 suggestion 局部修复；唯一性仅针对最近观察，其他页面需另行验证。通过后再 `editor run`。试跑失败时看返回的失败屏幕，修最小模块后重跑；结构合法不等于流程可用。
 7. **交付。** 说明模块容器树、节点选型、变量、校验与真机试跑结果。保存用 `editor save` 并等待用户在编辑器中确认；用户拒绝时报告结果，不要重试。
 
 ## 节点选择规则
 
-- **一个节点只承担当前场景需要的职责。** 先判断动作属于页面操作、等待、数据读取、APP 生命周期还是流程控制，再选具体节点。
-- **等待只观察元素。** 页面加载、弹窗、刷新、切页、提交结果都等待目标元素；禁止用等待时间节点。若当前没有合适元素，改为等待下一稳定状态元素，或重新设计状态检查。
 - **手势只定位元素。** 点击、双击、长按、滑动、拖动必须用元素条件；不能用固定坐标、比例坐标、随机坐标范围或屏幕尺寸换算坐标。无法稳定定位时先观察、修正选择器或等待元素。
 - **相似节点必须区分。** 点击 ≠ 输入，滑动 ≠ 拖动，关闭 APP ≠ 页面返回，获取元素 ≠ 文本提取，开启 APP ≠ 安装 APP。
 - **录制结果也要满足硬约束。** `screen act` 的录制只覆盖点击、双击、长按、滑动、输入、按键、APP 操作和等待元素；其他节点用 `editor edit` 的 `add_step` 时必须知道当前协议字段，不能臆造动作码。
-- **流程控制节点用专用操作创建。** IF 用 `add_if`，循环和模块容器用 `wrap_loop`；不要用裸 `add_step` 手工拼 IF/循环结构。
 
 ## 模块化规则
 
@@ -67,7 +66,7 @@ metadata:
 
 ## 录制与选择器
 
-- 始终先用 `screen observe` 获取最新 `ref`；点击、双击、长按必须带元素 `target`，滑动必须带滑动区域 `target` 和 `direction`，等待必须带等待元素 `target`。不要使用 `{x,y}`、固定 `from/to` 或坐标范围。
+- 优先复用最近响应中的有效 `ref`，缺失时才 `screen observe`；点击、双击、长按必须带元素 `target`，滑动必须带滑动区域 `target` 和 `direction`，等待必须带等待元素 `target`。不要使用 `{x,y}`、固定 `from/to` 或坐标范围。
 - 屏幕没有可用节点时，先看截图确认页面并重新观察、等待目标元素出现，或改用可定位的页面状态；**不得降级为坐标操作**。如果页面确实没有可访问语义，停止并说明阻塞原因。
 - 录制动作会保留工具生成的选择器。优先稳定属性：`resource-id`、`content-desc`、可复用的文本；能用 `LIKE` 时不要用脆弱的精确 `EQ`。
 - 避免按 `index` 定位；避免依赖会变化的数字、时间、用户名等动态文本。
@@ -76,7 +75,6 @@ metadata:
 
 ## 流程协议要点
 
-- 条件用 `add_if`（`type:101`），不要用旧的条件节点 `type:100`。
 - 等待只使用 `type:99` + `condBox`；`type:99` 不带 `condBox` 就是等待时间，禁止生成。
 - 点击、双击、长按、滑动、拖动必须使用 `posType:1` + `condBox`；`posType:2` 和 `posType:3` 禁止生成。
 - 每个模块、循环体都必须是独立 `type:1000` 容器，只通过 `wrap_loop` 创建；普通步骤不能手工改成循环。
