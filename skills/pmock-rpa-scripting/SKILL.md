@@ -77,7 +77,7 @@ metadata:
 
 - 等待只使用 `type:99` + `condBox`；`type:99` 不带 `condBox` 就是等待时间，禁止生成。
 - 点击、双击、长按、滑动、拖动必须使用 `posType:1` + `condBox`；`posType:2` 和 `posType:3` 禁止生成。
-- 每个模块、循环体都必须是独立 `type:1000` 容器，只通过 `wrap_loop` 创建；普通步骤不能手工改成循环。
+- 每个模块、循环体都必须是独立 `type:1000` 容器，通过 `compose` 自动创建或用 `wrap_loop` 创建；普通步骤不能手工改成循环。
 - IF 的每个 case 走 `condList[i].ifOk`，else 走 `ifFail`；IF 自身的 `ifOk` 不使用。
 - `add_step` 的 `step.type` 是协议动作码，不是 `NodeType` 字符串。节点类型与场景见 [references/node-selection.md](references/node-selection.md)，协议结构见 [references/flow-protocol.md](references/flow-protocol.md)。
 - `idx` 全流程唯一；`ifOk` / `ifFail` 指向同一作用域内的步骤；顶层 `headerIdx` 必须指向顶层入口。
@@ -109,3 +109,12 @@ metadata:
 ```
 
 空画布自动创建 `[主流程]`，已有主流程时默认追加到内部。可用 `after`、`branch` 指定已有锚点。每步只给一个动作，元素使用 `id`、`desc`、`text` 或当前 `ref` 之一。支持嵌套 `module`、`loop` 次数循环（均带 `steps`）、`if.visible` 或 `if.variable`（带 `then`、可选 `else`）。用 `params.params` 声明新增参数，已有参数直接引用。终端：`pmock-cli rpa editor compose --describe`。
+
+
+**已知页面、独立空画布（10 次请求，含回读）**：先确认 CLI 和客户端支持 compose。sessions 取新会话 → info 核对设备在线 → get `{"view":"outline"}` 确认 rootCount 为 0 → observe 核对起点 → compose 预览 → compose 写入一次 → get `{"view":"module","moduleId":"写入返回的 ID"}` 核对五步 → validate `{"format":"json"}` → run → observe。除 sessions 外均带同一 sessionId。任一步不符合预期即停止正常路径；写入结果不明先回读，禁止盲重试。run 会执行整张画布，须已获试跑授权。记录失败、重试、总耗时和运行耗时。
+
+英文个人主页示例：起点和终点均需 Edit 与 Profile photo，进入编辑页仅等待标题，不修改资料。预览 valid:true 且 applied:false 后才将 dryRun 改为 false。
+
+```json
+{"action":"compose","params":{"sessionId":"e1","module":"个人主页往返验收","dryRun":true,"steps":[{"wait":{"text":"Edit"},"timeoutMs":8000},{"tap":{"text":"Edit"}},{"wait":{"text":"Edit profile"},"timeoutMs":8000},{"key":"back"},{"wait":{"text":"Edit"},"timeoutMs":8000}]}}
+```
