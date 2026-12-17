@@ -50,6 +50,19 @@ func TestLocalEditor(t *testing.T) {
 	if req["name"] != "flow_edit" || req["arguments"].(map[string]any)["sessionId"] != "e7" || !strings.Contains(buf.String(), "YQ==") {
 		t.Fatal(req, buf.String())
 	}
+	root.SetArgs([]string{"rpa", "editor", "compose", "--session-id", "e7", "--json", `{"module":"test","steps":[{"key":"back"}],"dryRun":true}`})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if req := <-requests; req["name"] != "flow_compose" || req["arguments"].(map[string]any)["dryRun"] != true {
+		t.Fatal(req)
+	}
+	root.PersistentFlags().Bool("dry-run", false, "")
+	buf.Reset()
+	root.SetArgs([]string{"rpa", "editor", "compose", "--dry-run", "--json", `{"module":"test","steps":[{"key":"back"}]}`})
+	if err := root.Execute(); err != nil || len(requests) != 0 || !strings.Contains(buf.String(), "flow_compose") {
+		t.Fatal(err, buf.String())
+	}
 	ctx := context.Background()
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1"}, nil)
 	registerEditorTools(srv)
@@ -86,6 +99,12 @@ func TestLocalEditor(t *testing.T) {
 	}
 	if !call("pmock_rpa_editor", map[string]any{"action": "act"}).IsError {
 		t.Fatal("invalid action accepted")
+	}
+	if call("pmock_rpa_editor", map[string]any{"action": "compose", "describe": true}).IsError {
+		t.Fatal("compose describe")
+	}
+	if req := <-requests; req["tool"] != "flow_compose" {
+		t.Fatal(req)
 	}
 	t.Setenv(clientbridge.EnvLink, "0")
 	if !call("pmock_rpa_editor", map[string]any{"action": "edit"}).IsError || len(requests) != 0 {

@@ -17,7 +17,7 @@ metadata:
 
 | MCP 工具 | 顶层 action | 示例输入 |
 | --- | --- | --- |
-| `pmock_rpa_editor` | sessions、info、get、edit、validate、run、save | `{"action":"sessions"}` |
+| `pmock_rpa_editor` | sessions、info、get、compose、edit、validate、run、save | `{"action":"sessions"}` |
 | `pmock_rpa_editor` | 查看 edit 的参数，不执行 | `{"action":"edit","describe":true}` |
 | `pmock_rpa_screen` | observe、act | `{"action":"observe","params":{"sessionId":"e7"}}` |
 | `pmock_rpa_screen` | act 的具体手势放在 params.action | `{"action":"act","params":{"sessionId":"e7","action":"tap","target":{"ref":"r12"},"record":true}}` |
@@ -99,3 +99,13 @@ metadata:
 - 选择具体节点、区分相似动作或判断某节点是否适用时，读 [references/node-selection.md](references/node-selection.md)。
 - 设计模块容器树、拆分流程或处理弹窗/列表循环时，读 [references/modular-patterns.md](references/modular-patterns.md)。
 - 使用 `editor edit`、IF、循环、变量，或处理校验错误时，读 [references/flow-protocol.md](references/flow-protocol.md)。
+
+### editor compose：按模块编排
+
+新模块优先用 `pmock_rpa_editor` 的 `compose`。先 `dryRun:true` 检查 `valid`、`issues` 和 `preview`，确认后同一请求改为 `dryRun:false`，只提交一次。`applied:true` 后用 `moduleId` 回读。不会自动运行或保存。旧客户端不支持时使用 `edit`。
+
+```json
+{"action":"compose","params":{"module":"进入个人主页","dryRun":true,"steps":[{"app":"TikTok","op":"start"},{"wait":{"desc":"Home"}},{"if":{"visible":{"desc":"Close"}},"then":[{"tap":{"desc":"Close"}}]},{"tap":{"desc":"Profile"}},{"wait":{"desc":"Edit profile"}}]}}
+```
+
+空画布自动创建 `[主流程]`，已有主流程时默认追加到内部。可用 `after`、`branch` 指定已有锚点。每步只给一个动作，元素使用 `id`、`desc`、`text` 或当前 `ref` 之一。支持嵌套 `module`、`loop` 次数循环（均带 `steps`）、`if.visible` 或 `if.variable`（带 `then`、可选 `else`）。用 `params.params` 声明新增参数，已有参数直接引用。终端：`pmock-cli rpa editor compose --describe`。

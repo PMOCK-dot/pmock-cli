@@ -18,7 +18,7 @@ type localGroup struct {
 }
 
 var editorGroups = []localGroup{
-	{"editor", "Work on an open PMOCK RPA flow. Enable AI collaboration first. Start with sessions and info; edit with params.ops, validate before run, save requests user confirmation.", []string{"sessions", "info", "get", "edit", "validate", "run", "save"}},
+	{"editor", "Work on an open PMOCK RPA flow. Enable AI collaboration first. Start with sessions and info; compose with params.module + params.steps (dryRun to preview), edit with params.ops, validate before run, save requests user confirmation.", []string{"sessions", "info", "get", "compose", "edit", "validate", "run", "save"}},
 	{"screen", "Observe the phone in an open PMOCK RPA editor or perform one action. Observe before acting; refresh refs after every action. Use params.image for screenshots.", []string{"observe", "act"}},
 }
 
@@ -88,6 +88,9 @@ func addEditorCommands(root *cobra.Command) {
 						return exitcode.Usagef("empty --session-id")
 					}
 					params["sessionId"] = session
+				}
+				if dry, _ := cmd.Flags().GetBool("dry-run"); dry {
+					return json.NewEncoder(cmd.OutOrStdout()).Encode(map[string]any{"name": group.operation(action), "arguments": params, "describe": describe})
 				}
 				result, err := clientbridge.CallEditor(cmd.Context(), group.operation(action), params, describe)
 				if err != nil {
