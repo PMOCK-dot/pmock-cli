@@ -1,26 +1,26 @@
 class PmockCli < Formula
   desc "PMOCK open API command line client"
   homepage "https://github.com/PMOCK-dot/pmock-cli"
-  version "0.3.0"
+  version "0.3.1"
   license "Apache-2.0"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/PMOCK-dot/pmock-cli/releases/download/v#{version}/pmock-cli_#{version}_darwin_arm64.tar.gz"
-      sha256 "427c00242afb0b9e975e6797606692761dce7ab9575f7f8b2d0c55b909b56836"
+      sha256 "ca84a87fdb8a620bc1fddbf05afc868866dd45c64f10134b89bbe72868edd59d"
     else
       url "https://github.com/PMOCK-dot/pmock-cli/releases/download/v#{version}/pmock-cli_#{version}_darwin_amd64.tar.gz"
-      sha256 "88fe9a5f1cfc35524092a15386a8e0cea99c06c13234cca1dffd90709728ca22"
+      sha256 "7a5e3231ad213dfdc0c893bda2e2772f8a7192f14fc6952958693be241c54091"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
       url "https://github.com/PMOCK-dot/pmock-cli/releases/download/v#{version}/pmock-cli_#{version}_linux_arm64.tar.gz"
-      sha256 "284a5f7fcb4e2d157d3879ee19ce6b4c650085c0e9255550ec028719879fe5c9"
+      sha256 "cef47b38694bfc2d473272d4875bd592a014f45b12742f49593bfd2f1aca562d"
     else
       url "https://github.com/PMOCK-dot/pmock-cli/releases/download/v#{version}/pmock-cli_#{version}_linux_amd64.tar.gz"
-      sha256 "78610ee927a041ef78c5572b1cdd8f0e8afadca13e5cab5add59648954cd6cdf"
+      sha256 "dd8b66f5c8b924416fc7be2e5602f58bfbce2f4821edffa3ae2050a5c3f6ed84"
     end
   end
 
@@ -29,6 +29,6 @@ class PmockCli < Formula
   end
 
   test do
-    assert_match "0.3.0", shell_output("#{bin}/pmock-cli --version")
+    assert_match "0.3.1", shell_output("#{bin}/pmock-cli --version")
   end
 end
