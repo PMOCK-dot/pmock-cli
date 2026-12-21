@@ -19,11 +19,24 @@ func newDocsCmd(catalog *spec.Catalog, skills fs.FS) *cobra.Command {
 	var markdown bool
 	cmd := &cobra.Command{
 		Use:   "docs [command...]",
-		Short: "Show flags and request fields for a command",
+		Short: "Show command documentation or an embedded skill guide",
 		Long: `Show the generated documentation for a command, e.g.
 
   pmock-cli docs phone start
   pmock-cli docs rpa task add
+
+Read a skill or its reference topic as Markdown:
+
+  pmock-cli docs pmock-rpa-scripting
+  pmock-cli docs pmock-rpa-scripting flow-protocol
+
+Read mandatory RPA instructions in order through core-N (Core 1/N):
+  pmock-cli docs pmock-rpa-scripting core-1
+
+For long guides append catalog to find section ranges. Replace catalog with page-N for each page in the range:
+  pmock-cli docs pmock-rpa-scripting catalog
+  pmock-cli docs pmock-rpa-scripting flow-protocol catalog
+  pmock-cli docs pmock-rpa-scripting flow-protocol page-1
 
 With no argument, lists the command groups. This command writes human-readable
 text, unlike the JSON envelope used by API commands.
@@ -38,6 +51,15 @@ skills/), which also documents examples and response fields.`,
 				return nil
 			}
 			path := strings.Join(args, " ")
+			if strings.HasPrefix(strings.TrimSpace(path), "pmock-") {
+				if !strings.ContainsAny(path, "/\\") {
+					if guide, ok := readSkillGuide(skills, path); ok {
+						_, err := fmt.Fprintln(out, guide)
+						return err
+					}
+				}
+				return exitcode.Usagef("unknown skill or topic %q; available skills: %s", path, strings.Join(skillNames(skills), ", "))
+			}
 			if markdown {
 				canonical := canonicalCommand(catalog, path)
 				if canonical == "" && !commandExists(catalog, path) {

@@ -17,6 +17,7 @@ import (
 )
 
 func TestLocalEditor(t *testing.T) {
+	composeChecked := false
 	requests := make(chan map[string]any, 4)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/rpa/editor/call" || r.Method != "POST" || r.Header.Get("Authorization") != "Bearer fixture" {
@@ -27,6 +28,11 @@ func TestLocalEditor(t *testing.T) {
 		var req map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
+		}
+		if req["name"] == "describe" && req["tool"] == "flow_compose" && len(requests) == 0 && !composeChecked {
+			composeChecked = true
+			json.NewEncoder(w).Encode(map[string]any{"content": []map[string]string{{"type": "text", "text": `{"name":"flow_compose","inputSchema":{"properties":{"dryRun":{"type":"boolean"},"previewId":{"type":"string"}}}}`}}})
+			return
 		}
 		requests <- req
 		fmt.Fprint(w, `{"content":[{"type":"text","text":"ok"},{"type":"image","mimeType":"image/png","data":"YQ=="}]}`)

@@ -1,0 +1,1001 @@
+{
+  "session_list": {
+    "name": "session_list",
+    "title": "List RPA editor sessions",
+    "description": "List PMOCK RPA editors that have \"AI collaboration\" turned on, with the flow and phone each one controls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  "session_info": {
+    "name": "session_info",
+    "title": "Describe an editor session",
+    "description": "Show the flow, phone, online state and screen size. A scoped preflight with taskKind, authoringId and business criteria (expect or outputs) can register local digests of task kind, criteria and evidence category for this flow and device. Reuse the same task ID and original criteria when resuming. Omit criteria for status only. Does not dispatch a device action or edit the canvas.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repairBase": {
+          "type": "string",
+          "description": "Read the current runner repair receipt. Query separately. Only applied with your original previewId confirms the current edit; other states cannot exclude prior execution."
+        },
+        "actionId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Read one action receipt alone or with taskKind and authoringId when combinedTaskRecovery is available. REVIEW_REQUIRED or NO_RECEIPT means inspect the device before retrying. handler_completed does not verify business success."
+        },
+        "explorationBudget": {
+          "type": "object",
+          "required": [
+            "id",
+            "maxCalls",
+            "maxMs"
+          ],
+          "description": "Shared session limit for observe and act. Pass the same object each call; info reads usage without consuming it.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+            },
+            "durable": {
+              "type": "boolean",
+              "description": "Persist usage on this computer. Keep the same unique ID and durable flag on every request."
+            },
+            "maxCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "maxMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600000
+            }
+          }
+        },
+        "authoringId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Reuse this writing task ID for edits, tracked replay and recovery. It does not authorize execution."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "taskKind": {
+          "type": "string",
+          "enum": [
+            "create",
+            "modify",
+            "repair",
+            "optimize"
+          ],
+          "description": "Plan from the canvas. With combinedTaskRecovery, include authoringId, optional actionId, explorationBudget and original verificationId with assertions. Scoped assertions may register local task digests. No device action is dispatched."
+        },
+        "verificationId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Read local verification status only. Supply the original run expect and/or outputs. Only currentVerified confirms the current canvas."
+        },
+        "expect": {
+          "type": "object"
+        },
+        "outputs": {
+          "type": "array",
+          "x-pmock-orderedKeys": true,
+          "x-pmock-orderedRows": true,
+          "x-pmock-writeSequence": true,
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  "screen_observe": {
+    "name": "screen_observe",
+    "title": "Observe the phone screen",
+    "description": "Read the current phone screen as a compact UI tree. Use only refs from the latest observation in this editor. Observe again after an action or reconnect. Set image=true to also get a screenshot (use it for games, video or WebView pages where the tree is empty).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "explorationBudget": {
+          "type": "object",
+          "required": [
+            "id",
+            "maxCalls",
+            "maxMs"
+          ],
+          "description": "Shared session limit for observe and act. Pass the same object each call; info reads usage without consuming it.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+            },
+            "durable": {
+              "type": "boolean",
+              "description": "Persist usage on this computer. Keep the same unique ID and durable flag on every request."
+            },
+            "maxCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "maxMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600000
+            }
+          }
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "image": {
+          "type": "boolean",
+          "description": "Also return a JPEG screenshot"
+        },
+        "appVersion": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,127}$",
+          "description": "With pageMemory:true, supply a known app build identifier on every observation. A different or omitted version uses separate page and route history."
+        },
+        "routeTo": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "With pageMemory:true, suggest a current first tap toward a known page key (up to five hops). Check next and replan after each action. No automatic taps."
+        },
+        "pageMemory": {
+          "type": "boolean",
+          "description": "Recognize a previously observed normalized full screen for this flow and device. Optional routes link current unique tap refs to historical destination digests after successful screen checks. Verify each destination again."
+        },
+        "matchCanvas": {
+          "type": "boolean",
+          "description": "Append up to 12 current canvas stepId/ref hints rechecked against the whole screen. Partial; never proof of action success."
+        },
+        "listProbe": {
+          "type": "object",
+          "required": [
+            "containerId",
+            "keyId",
+            "endId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "containerId": {
+              "type": "string"
+            },
+            "keyId": {
+              "type": "string"
+            },
+            "endId": {
+              "type": "string"
+            },
+            "reset": {
+              "type": "boolean"
+            }
+          },
+          "description": "Standalone list observation. Start with reset:true. Use full resource ids for container, unique row text keys and end marker. Returns zero-based fresh positions, repeated and distinct counts. Stalled is not end."
+        },
+        "withinId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Read only the subtree of one exact full resource id. Missing or ambiguous ids fail. No image. Selector uniqueness is still checked against the full screen."
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Previous screen number. If since= appears in the response header, keep unchanged rows by position, resize to nodes, and renumber all refs consecutively from firstRef. Otherwise replace the entire screen."
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "interactive",
+            "all"
+          ],
+          "description": "interactive (default): clickable or labelled nodes only; all: every visible node"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  "screen_act": {
+    "name": "screen_act",
+    "title": "Act on the phone",
+    "description": "Perform one action on the phone, then return the result and the new screen (fresh refs). Actions: tap, double_tap, long_press (target); swipe (direction up/down/left/right, optional target ref as the scroll area, or from+to); input (text, optional target to focus first); key (back, home, recent, enter, delete …); app (appOp start/stop with package or appName); wait (timeoutMs, optional target to wait for).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "authoringId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Bind this action to the writing task. Requires actionId. Recover with taskKind, authoringId and actionId."
+        },
+        "actionId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Unique local action ID. Reuse only with the identical request. After interruption query session_info with actionId before continuing."
+        },
+        "explorationBudget": {
+          "type": "object",
+          "required": [
+            "id",
+            "maxCalls",
+            "maxMs"
+          ],
+          "description": "Shared session limit for observe and act. Pass the same object each call; info reads usage without consuming it.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+            },
+            "durable": {
+              "type": "boolean",
+              "description": "Persist usage on this computer. Keep the same unique ID and durable flag on every request."
+            },
+            "maxCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "maxMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600000
+            }
+          }
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "guardProgress": {
+          "type": "boolean",
+          "description": "For exploration, require a preceding observation and stop before a third identical route (1 to 4 actions). Excludes waits."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "tap",
+            "double_tap",
+            "long_press",
+            "swipe",
+            "input",
+            "key",
+            "app",
+            "wait"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "description": "What to act on. Prefer {ref} from the latest screen_observe. Alternatives: {text}, {desc}, {id}, {selector:[{field,op,value}]}, or {x,y} in device pixels.",
+          "properties": {
+            "ref": {
+              "type": "string",
+              "description": "Node ref such as \"r12\" from the latest observation"
+            },
+            "text": {
+              "type": "string",
+              "description": "Exact text of the element"
+            },
+            "desc": {
+              "type": "string",
+              "description": "Exact content-desc of the element"
+            },
+            "id": {
+              "type": "string",
+              "description": "Full resource-id, e.g. com.app:id/login"
+            },
+            "selector": {
+              "type": "array",
+              "description": "AND-ed rules. field: text | content-desc | resource-id | class | package; op: EQ | LIKE | LIKE_LEFT | LIKE_RIGHT",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "op": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "field",
+                  "value"
+                ]
+              }
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        "requireUnique": {
+          "type": "boolean",
+          "description": "Require exactly one match on the last observation before dispatch."
+        },
+        "expect": {
+          "type": "object",
+          "description": "After dispatch poll for {visible:{id|text|desc}} or {gone:{id|text|desc}}; combine with anyOf/allOf arrays. timeoutMs 1..60000 (default 5000). Requires observe. Budget starts after action completion. Reuse returned refs; if observed=false, observe before retrying. JSON status includes timings. By default only the action is recorded."
+        },
+        "text": {
+          "type": "string",
+          "description": "input: text to type. ${name} is typed as the flow variable's default value and recorded as ${name}, so keep accounts and passwords in variables (set_params) instead of writing them out"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "left",
+            "right"
+          ],
+          "description": "swipe: finger direction. \"up\" scrolls the content down to reveal more below."
+        },
+        "distance": {
+          "type": "number",
+          "description": "swipe: fraction of the area to travel, 0.1–0.9 (default 0.6)"
+        },
+        "from": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "long_press or swipe duration"
+        },
+        "key": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "key: back | home | recent | enter | delete | power | volume_up | volume_down | Android keyCode"
+        },
+        "appOp": {
+          "type": "string",
+          "enum": [
+            "start",
+            "stop"
+          ]
+        },
+        "package": {
+          "type": "string",
+          "description": "app: package name, preferred over appName"
+        },
+        "appName": {
+          "type": "string",
+          "description": "app: display name when the package is unknown"
+        },
+        "restart": {
+          "type": "boolean",
+          "description": "app start: stop the app first if it is running"
+        },
+        "stepBudgetMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000,
+          "description": "Optional shared budget from action start for preflight, dispatch, focus and observation. Does not cancel in-flight writes. On STEP_TIMEOUT inspect completedSteps and observe before retrying. Not recorded in native steps."
+        },
+        "timeoutMs": {
+          "type": "number",
+          "description": "wait: max wait for the target, or a fixed pause without target (max 60000)"
+        },
+        "observe": {
+          "type": "boolean",
+          "description": "Return the new screen afterwards (default true); reuse its refs without a second observe"
+        },
+        "image": {
+          "type": "boolean",
+          "description": "Include a screenshot of the new screen"
+        },
+        "recordExpectation": {
+          "type": "boolean",
+          "description": "With record enabled and one literal visible id, text or desc (or anyOf with 2–8 distinct literal visible alternatives when advertised), record the successful action plus its native wait together. With screen.recordCompoundVisible, combine literal id/text/desc on the same node in each visible state. Timeout or concurrent flow changes leave both unrecorded."
+        },
+        "record": {
+          "type": [
+            "boolean",
+            "object"
+          ],
+          "description": "Add the executed action to the flow. true appends to the end of the main line (open branches of a trailing IF rejoin it). {after, branch} inserts after a step: branch ok|fail for normal steps; for an IF, a case number (1 = first case) or \"else\". Only successful actions are recorded."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  "flow_get": {
+    "name": "flow_get",
+    "title": "Read the flow being built",
+    "description": "Return the current flow in protocol form: headerIdx, params and steps. Each step has a stable id, an idx, a type (action code) and ifOk/ifFail/ifSkip (next step idx; 0 = end). IF steps (type 101) branch through condList[i].ifOk per case and ifFail for else. Use it before editing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "full",
+            "outline",
+            "module"
+          ]
+        },
+        "moduleId": {
+          "type": "string",
+          "description": "For module view: container id from outline"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  "flow_compose": {
+    "name": "flow_compose",
+    "title": "Compose a module",
+    "description": "Append a named module in one undoable change. With compose.relativeTo, use {tap:{desc:\"Close\",relativeTo:{anchor:{text:\"Title\"},side:\"right\"}}} after observation. Sides: left/right/above/below. Requires one aligned match and a unique standalone native selector. Geometry is checked at compile time only. With compose.gestureWaitBudgetMs, scrollUntil accepts gestureWaitBudgetMs instead of timeoutMs. Final wait (1..60000 ms) = budget minus maxSwipes times durationMs (default 400); excludes device and condition latency. With compose.sessionLibrary, add libraryId to store an immutable pack after a successful apply; reuse libraryId without library in this session. With compose.library, pass library:[{id:\"search\",version:1,inputs:[\"term\"],steps:[{input:{arg:\"term\"}}]}] and steps:[{use:\"search\",version:1,with:{term:\"red\"}}]. Exact versions and string arguments only. With compose.assign, use {assign:\"${term}\",as:\"query\",output:\"global\"} for a fresh string variable (local by default; parent or global export). Use parameters, active loop bindings or earlier in-scope outputs. With compose.append, initialize {assign:\"|\",as:\"trail\",output:\"global\"} before the loop, then use {append:\"${title}|\",to:\"trail\"} after reading title. Only earlier unconditional global string assignments in this request are writable. Supply the suffix only. This concatenates strings without escaping or deduplication; verify actual writes and final output on device. With compose.read, use {read:{id:\"app:id/title\"},field:\"text\",as:\"firstTitle\"} with a unique output distinct from iteration bindings. Fields: text, content-desc, checked, selected, enabled. With compose.readItem, inside each.element bound as card, use {read:{item:\"card\"},field:\"text\",as:\"cardText\"} for the current element only. With compose.readOutput, set output to parent or global on read to export the final value from the enclosing container. Omit for local use. No array accumulation. With session_info compose.fallbackTap, use {tap:{id:\"app:id/search\"},fallback:{desc:\"Search\"},expect:{visible:{id:\"app:id/results\"}}}. With compose.fallbackTapAnyOf, expect.anyOf accepts 2-8 distinct visible outcomes independent of both tap targets. Select before tapping; never retry on timeout. With session_info compose.waitAny, use {waitAny:[{text:\"Ready\"},{text:\"Load failed\"}],timeoutMs:5000} to wait for any of 2..8 distinct id/text/desc selectors in one native wait. Follow with if.visible to distinguish outcomes. With compose.scrollUntil, use {scrollUntil:{visible:{id:\"app:id/end\"},from:{id:\"app:id/lower\"},to:{id:\"app:id/upper\"}},maxSwipes:3,timeoutMs:5000} (1..20 gestures, final marker wait). With session_info compose.elementSwipe, use {swipe:{from:{id:\"app:id/lower\"},to:{id:\"app:id/upper\"}},durationMs:400} with distinct element targets (100..10000 ms, default 400). For a known number of rows, use {each:{from:\"terms\"},count:5,as:\"term\",steps:[{input:\"${term}\"}]}. Check session_info compose.eachFromCount first. Optional count is a fixed integer 1..10000 for each.from only; omit it for unknown lengths and verify output completeness. maxItems applies only to each.element. dryRun previews without modifying the canvas. Steps: {app:\"TikTok\",op:\"start\"}, {wait:{desc:\"Home\"}}, {if:{visible:{text:\"Close\"}},then:[{tap:{text:\"Close\"}}],else?:[...]}, {loop:3,steps:[...]}, {each:{from:\"terms\"},as:\"term\",steps:[...]}, {each:{rows:[\"a\",\"b\"]},as:\"row\",idxParam:\"i\",steps:[...]}, {each:{element:{id:\"app:id/card\"}},as:\"card\",maxItems:10,steps:[...]} (maxItems: 1-1000, default 1, elements only), {module:\"sub\",steps:[...]}. Targets: id, desc, text or fresh ref. With compose.scopedTarget, after observation use {tap:{withinId:\"app:id/dialog\",desc:\"Close\"}} for a single tap, double_tap, long_press, input target or read. Requires one descendant and a globally unique native selector; scope is compile-time only. With compose.compoundTarget, combine id, desc and text as exact AND conditions; ref must stand alone. Also double_tap, long_press, input with optional target, key and if.variable. Validate before run.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "authoringId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Reuse this writing task ID for edits, tracked replay and recovery. It does not authorize execution."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "guidance": {
+          "type": "object",
+          "description": "Shared author notes only. No automatic checks or recovery. Do not include secrets.",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "prerequisites",
+            "onFailure"
+          ],
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            },
+            "prerequisites": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            },
+            "onFailure": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          }
+        },
+        "inlineMain": {
+          "type": "boolean",
+          "description": "With compose.inlineMain, append directly inside the existing single-pass main. Supply its exact name as module. No after, guidance or direct exports. Preview returns the updated main."
+        },
+        "compactPreview": {
+          "type": "boolean",
+          "description": "With compose.compactPreview, omit the native module tree from dryRun. Keep this flag on commit. Diagnostics may still contain user data."
+        },
+        "module": {
+          "type": "string"
+        },
+        "libraryId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+        },
+        "library": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": false
+        },
+        "previewId": {
+          "type": "string",
+          "description": "Pass the latest valid dryRun previewId with the same specification to reject stale writes and deduplicate retries in this editor session."
+        },
+        "after": {
+          "type": "string"
+        },
+        "branch": {
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "module",
+        "steps"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "flow_edit": {
+    "name": "flow_edit",
+    "title": "Edit the flow",
+    "description": "Apply edits to the flow as one undoable change, then return the resulting steps and any validation errors. ops, in order: {op:\"add_step\", step, after?, branch?} · {op:\"add_if\", cases, else?, after?, branch?, id?, name?} · {op:\"update_step\", id, patch} · {op:\"remove_step\", id} · {op:\"connect\", from, on, to} · {op:\"set_params\", params} · {op:\"wrap_loop\", ids, boxType, ...}. New steps get idx and coordinates automatically. after:\"$prev\" means the step added by the previous op in this batch; give id on add_if to reference it later in the same batch. Example — close an optional popup, then go on: [{op:\"add_if\", id:\"popup\", name:\"有弹窗?\", cases:[{element:{ref:\"r7\"}}]}, {op:\"add_step\", after:\"popup\", branch:1, step:{type:1, posType:1, condBox:{condList:[[{field:\"resource-id\",op:\"EQ\",value:\"com.app:id/close\"}]]}}}].",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "authoringId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Reuse this writing task ID for edits, tracked replay and recovery. It does not authorize execution."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "repairBase": {
+          "type": "string",
+          "description": "When info.edit.repairByTicket is true, preview with repairBase and dryRun:true, then send the same repairBase with previewId and dryRun:false. Omit ops for both calls."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview changes and validate without modifying the canvas. Valid previews return previewId."
+        },
+        "previewId": {
+          "type": "string",
+          "description": "Commit identical ops from the latest valid preview. Reuse this id on transport retries."
+        },
+        "ops": {
+          "type": "array",
+          "description": "Edits applied in order; the whole batch is one undo step.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "add_step",
+                  "add_if",
+                  "update_step",
+                  "remove_step",
+                  "connect",
+                  "set_params",
+                  "wrap_loop"
+                ]
+              },
+              "step": {
+                "type": "object",
+                "description": "add_step: the action to insert (protocol fields; idx/ifOk/name are filled in). For conditions use add_if, not type 100."
+              },
+              "after": {
+                "type": "string",
+                "description": "add_step / add_if: id of the step to insert after, or \"$prev\" (default: end of the main line)"
+              },
+              "branch": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "add_step / add_if: which exit of \"after\" to insert on — \"ok\" (default) or \"fail\" for normal steps; a case number (1 = first) or \"else\" when \"after\" is an IF"
+              },
+              "cases": {
+                "type": "array",
+                "description": "add_if: checked top to bottom, the first match wins; nothing matches → else. Each case is exactly one of: {element: target} — matches when that element is on screen (ref from the latest screen_observe, or text/desc/id/selector); {variable: {name, op, value} or a list, relation?: \"AND\"|\"OR\"} — op: = != > >= < <= contains not_contains empty not_empty. Optional to: step id to jump to when it matches (default: continue after the IF; null: end the flow).",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "element": {
+                      "type": "object",
+                      "description": "What to act on. Prefer {ref} from the latest screen_observe. Alternatives: {text}, {desc}, {id}, {selector:[{field,op,value}]}, or {x,y} in device pixels.",
+                      "properties": {
+                        "ref": {
+                          "type": "string",
+                          "description": "Node ref such as \"r12\" from the latest observation"
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "Exact text of the element"
+                        },
+                        "desc": {
+                          "type": "string",
+                          "description": "Exact content-desc of the element"
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Full resource-id, e.g. com.app:id/login"
+                        },
+                        "selector": {
+                          "type": "array",
+                          "description": "AND-ed rules. field: text | content-desc | resource-id | class | package; op: EQ | LIKE | LIKE_LEFT | LIKE_RIGHT",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "op": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "value"
+                            ]
+                          }
+                        },
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "variable": {
+                      "type": [
+                        "object",
+                        "array"
+                      ],
+                      "description": "{name, op, value} or a list of them"
+                    },
+                    "relation": {
+                      "type": "string",
+                      "enum": [
+                        "AND",
+                        "OR"
+                      ]
+                    },
+                    "to": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "else": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "add_if: step id to go to when no case matches (default: continue after the IF; null: end the flow)"
+              },
+              "id": {
+                "type": "string",
+                "description": "update_step / remove_step: target step id · add_if: id for the new IF (optional)"
+              },
+              "name": {
+                "type": "string",
+                "description": "add_if: label shown on the canvas"
+              },
+              "patch": {
+                "type": "object",
+                "description": "update_step: fields to merge into the step"
+              },
+              "from": {
+                "type": "string",
+                "description": "connect: source step id"
+              },
+              "on": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "connect: which exit — \"ok\" (default) or \"fail\"; for an IF, a case number or \"else\""
+              },
+              "to": {
+                "type": "string",
+                "description": "connect: target step id, or null to end the flow after \"from\""
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "wrap_loop: ids of the steps to repeat, in execution order. They must sit at the same level. They are moved into the loop body and the loop takes their place in the chain."
+              },
+              "boxType": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "description": "wrap_loop: 1 = repeat N times (timesRange) · 2 = once per matching element (condBox) · 3 = once per data row (content) · 4 = while a condition holds (condBox)"
+              },
+              "timesRange": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "wrap_loop boxType 1: [min, max] repeats, e.g. [\"20\",\"20\"]"
+              },
+              "envParam": {
+                "type": "string",
+                "description": "wrap_loop: variable that receives the current row or element"
+              },
+              "idxParam": {
+                "type": "string",
+                "description": "wrap_loop: variable that receives the 1-based iteration number"
+              },
+              "content": {
+                "type": "string",
+                "description": "wrap_loop boxType 3: one row per line, or a JSON array of strings"
+              },
+              "condBox": {
+                "type": "object",
+                "description": "wrap_loop boxType 2/4: the element or condition to loop on"
+              },
+              "continueIfFail": {
+                "type": "string",
+                "description": "wrap_loop: \"1\" keeps looping after a body step fails (default \"0\")"
+              },
+              "params": {
+                "type": "array",
+                "description": "set_params: variables the flow needs",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "string | number | boolean | array | text | file"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "defaultValue": {},
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "op"
+            ]
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "ops"
+          ]
+        },
+        {
+          "required": [
+            "repairBase"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false
+    }
+  },
+  "flow_validate": {
+    "name": "flow_validate",
+    "title": "Check the flow",
+    "description": "Check the flow before saving: unique idx, every ifOk/ifFail and IF case pointing at a real step, no unreachable steps, IF cases the editor can load (element or variable), every ${variable} declared, and no protocol pitfalls (loop bodies must be type 1000, removed fields like maxTimes are rejected, type 100 is not loadable).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "text",
+            "json"
+          ],
+          "description": "json includes authoring checks, repair suggestions and last-screen selector warnings"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  "flow_run": {
+    "name": "flow_run",
+    "title": "Run the flow on the phone",
+    "description": "Run the whole flow or a single module on the phone and wait for it to finish. Only a whole-flow replay can verify delivery. Returns each step's status and, when something fails, the screen at that moment. Use it before asking the user to save.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "moduleId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Run only this outline module with fresh variables. Optional expect/outputs apply only to that module. Cannot issue a full-flow receipt or use automatic repair."
+        },
+        "comparisonGuard": {
+          "type": "object",
+          "description": "Use only for paired timing runs with comparisonGuardVersion 1. Bind the measured flow, device, criteria and current script before dispatch.",
+          "additionalProperties": false,
+          "required": [
+            "flow",
+            "device",
+            "criteria",
+            "script"
+          ],
+          "properties": {
+            "flow": {
+              "type": "string",
+              "minLength": 1
+            },
+            "device": {
+              "type": "string",
+              "minLength": 1
+            },
+            "criteria": {
+              "type": "string",
+              "minLength": 1
+            },
+            "script": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "autoRepair": {
+          "type": "boolean",
+          "description": "Set true only with replaySafe=true and expect. Allows up to two selector repairs and replays. Omit verificationId."
+        },
+        "returnViaBack": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "visible"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "visible": {
+                "type": "object"
+              }
+            }
+          },
+          "description": "Optional explicit authorization for one Android Back per entry after a collector repair. Requires autoRepair, replaySafe, expect and outputs. Supply distinct visible selectors for successive pages, ending at the exact original start. A mismatched page stops replay."
+        },
+        "replaySafe": {
+          "type": "boolean",
+          "description": "Only with autoRepair=true. Confirm a dedicated authorized test flow can safely run up to three times."
+        },
+        "authoringId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Bind a tracked replay to this writing task. Requires verificationId. Reuse both IDs for recovery."
+        },
+        "verificationId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "Unique independent verification id retained across editor restarts on this computer. Requires expect or outputs. At most two changed repairs after confirmed business failure. Never replay uncertain side effects."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        },
+        "outputs": {
+          "type": "array",
+          "x-pmock-orderedKeys": true,
+          "x-pmock-orderedRows": true,
+          "x-pmock-writeSequence": true,
+          "minItems": 1,
+          "maxItems": 32,
+          "description": "Verify successful step writes. All checks and any screen expectation must pass. Use {stepId,field,path?,equals|minItems|exactItems|uniqueBy|exactKeys|orderedKeys|orderedRows|writeSequence}; writeSequence accepts 1–1000 JSON scalars in exact write order, including duplicates, without path. It checks observed writes against finish counts, not a final array; exactKeys:{field,values} matches an unordered set of 1–1000 distinct typed keys, rejecting duplicate rows. orderedKeys:{field,values} requires the same distinct typed keys in the specified order. orderedRows compares 1–1000 rows in order, each with the same 1–16 named JSON scalar columns (4096 cells max). Extra actual columns are ignored; missing cells cannot pass. exactItems allows zero. uniqueBy requires a nonempty array with distinct typed scalar values of the named row field. path is an array of field names and zero-based indexes. Values are not echoed.",
+          "items": {
+            "type": "object",
+            "required": [
+              "stepId",
+              "field"
+            ]
+          }
+        },
+        "expect": {
+          "type": "object",
+          "description": "Verify visible, gone, allOf or anyOf on one fresh final screen. Every successful alternative must require a visible marker. With appeared support, use {appeared:target} for a newly visible marker; when run.appearedFrom is true add from:{visible:target} to require a starting page before dispatch. Returns JSON with engine, business and success."
+        }
+      }
+    },
+    "annotations": {
+      "openWorldHint": true
+    }
+  },
+  "flow_save": {
+    "name": "flow_save",
+    "title": "Save the flow",
+    "description": "Save the flow as a template. The user confirms in the editor dialog, so this can be declined — report that outcome to the user instead of retrying.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Editor session from session_list. Optional when only one editor has AI collaboration on."
+        }
+      }
+    },
+    "annotations": {
+      "destructiveHint": false
+    }
+  }
+}

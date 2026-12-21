@@ -148,6 +148,14 @@ func readReference(skills fs.FS, command string) (string, bool) {
 // docsResult validates the command tokens before calling this helper.
 func readSkillGuide(skills fs.FS, command string) (string, bool) {
 	parts := strings.Fields(command)
+	selector := ""
+	if len(parts) >= 2 && parts[0] == "pmock-rpa-scripting" && (len(parts) == 2 || (len(parts) == 3 && parts[1] == "flow-protocol")) {
+		last := parts[len(parts)-1]
+		if last == "catalog" || strings.HasPrefix(last, "page-") || (len(parts) == 2 && strings.HasPrefix(last, "core-")) {
+			selector = last
+			parts = parts[:len(parts)-1]
+		}
+	}
 	if skills == nil || len(parts) == 0 || len(parts) > 2 || !strings.HasPrefix(parts[0], "pmock-") {
 		return "", false
 	}
@@ -159,7 +167,11 @@ func readSkillGuide(skills fs.FS, command string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	return strings.TrimSpace(string(data)), true
+	text := strings.TrimSpace(string(data))
+	if selector != "" {
+		return rpaGuidePage(text, selector)
+	}
+	return text, true
 }
 
 // skillNames lists the skill directories, for "what can I read" answers.

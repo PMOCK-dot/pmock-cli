@@ -31,7 +31,7 @@ import (
 )
 
 const mcpInstructions = "PMOCK cloud phone management via pmock-cli. " +
-	"For local RPA authoring read pmock_docs with command pmock-rpa-scripting, then use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
+	"For local RPA authoring start with pmock_docs command pmock-rpa-scripting core-1. Read through core-N (N from Core 1/N) before acting. If unsupported read the full pmock-rpa-scripting guide. Use catalog for task-specific sections; then use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
 	"Each tool dispatches on an 'action' parameter; pass CLI flags via the 'params' object " +
 	"(keys are flag names without '--', values are string/number/boolean/array; nested " +
 	"objects can be passed as the 'json' key). Call pmock_help before an unfamiliar action, " +
@@ -246,7 +246,7 @@ func (s *mcpServer) registerDocs(srv *mcp.Server) {
 		Name: "pmock_docs",
 		Description: "Read the reference page of a command: purpose, flags, examples, response " +
 			"fields and error handling. Prefer this over pmock_help when you need to know what a " +
-			"response contains or how calls chain. Pass a skill name or a skill and topic (e.g. pmock-rpa-scripting flow-protocol). An empty command lists skills.",
+			"response contains or how calls chain. Pass a skill name or a skill and topic (e.g. pmock-rpa-scripting flow-protocol). Start RPA authoring with pmock-rpa-scripting core-1 through core-N. For pmock-rpa-scripting or its flow-protocol topic append catalog for inclusive section page ranges or page-N for one page. An empty command lists skills.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, args docsArgs) (*mcp.CallToolResult, any, error) {
 		return s.docsResult(args.Command), nil, nil
 	})
