@@ -19,6 +19,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Package Skills from the release tag
+        run: |
+          mkdir -p bin
+          git archive --format=zip --prefix=pmock-skills/ --output=bin/pmock-skills.zip HEAD:skills
+          unzip -tq bin/pmock-skills.zip
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
@@ -80,4 +85,7 @@ jobs:
       - name: build packages
         run: VERSION="${VERSION#v}" make npm
       - name: publish packages
+        env:
+          # Keep the compatibility line off the default tag for all six packages.
+          NPM_CONFIG_TAG: compat
         run: VERSION="${VERSION#v}" ./scripts/publish-npm.sh
