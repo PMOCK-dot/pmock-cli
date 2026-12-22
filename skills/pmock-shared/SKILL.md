@@ -14,7 +14,7 @@ metadata:
 
 ## 安装与配置
 
-1. 执行 `pmock-cli version`，缺少 CLI 时使用 `npm install -g pmock-cli@0.2.2`。切换已安装版本前先征得用户同意。
+1. 接入时用 `pmock-cli version` 检查当前版本，用 `npm view pmock-cli@latest version` 查询最新正式版。缺少 CLI 或需要更新时执行 `npm install -g pmock-cli@latest`，切换已安装版本前先征得用户同意。
 2. 运行 `pmock-cli auth status`。已有凭据可用时请用户确认是否沿用，检查通过不代表团队一致。
 3. 首次接入、凭据失效或切换团队时，让用户在同一台电脑的 PMOCK 客户端登录目标团队。执行 `pmock-cli auth login`，等待用户在客户端选择并批准 API 密钥。拒绝、超时或失败时停止，不自动重试。
 4. 不要索取、读取或展示密钥及凭据文件。MCP 配置使用 `pmock-cli mcp`，不设置密钥。授权后执行 `pmock-cli doctor` 验证。

@@ -86,6 +86,5 @@ jobs:
         run: VERSION="${VERSION#v}" make npm
       - name: publish packages
         env:
-          # Keep the compatibility line off the default tag for all six packages.
-          NPM_CONFIG_TAG: compat
+          NPM_CONFIG_TAG: latest
         run: VERSION="${VERSION#v}" ./scripts/publish-npm.sh

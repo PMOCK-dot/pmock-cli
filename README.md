@@ -44,13 +44,13 @@ PMOCK 开放 API 的命令行客户端。用团队的 **Access Key / Secret Key*
 **方式一 — 从 npm 安装（推荐，Windows / macOS / Linux 通用）：**
 
 ```bash
-npm install -g pmock-cli@0.2.2
+npm install -g pmock-cli@latest
 ```
 
 国内镜像如果还没同步，指定官方源：
 
 ```bash
-npm install -g pmock-cli@0.2.2 --registry=https://registry.npmjs.org
+npm install -g pmock-cli@latest --registry=https://registry.npmjs.org
 ```
 
 **方式二 — 从源码安装：**
@@ -66,7 +66,7 @@ sudo make install     # 装到 /usr/local/bin；不想用 sudo 就 PREFIX=$HOME/
 不想 clone 的话也可以直接：
 
 ```bash
-go install github.com/PMOCK-dot/pmock-cli@v0.2.2
+go install github.com/PMOCK-dot/pmock-cli@latest
 ```
 
 产物在 `$(go env GOPATH)/bin/pmock-cli`。
@@ -101,7 +101,7 @@ pmock-cli phone list --format table
 先说明将修改的文件。若已安装其他版本，切换前征得用户同意。
 
 ```bash
-npm install -g pmock-cli@0.2.2
+npm install -g pmock-cli@latest
 ```
 
 **第二步 — 配置 MCP 并请求本机授权**
@@ -117,13 +117,13 @@ npm install -g pmock-cli@0.2.2
 把技能包装进 Agent，让它知道什么时候该调哪条命令：
 
 ```bash
-npx skills@latest add https://github.com/PMOCK-dot/pmock-cli/tree/v0.2.2/skills -g --all -y
+npx skills@latest add "https://github.com/PMOCK-dot/pmock-cli/tree/v$(npm view pmock-cli@latest version)/skills" -g --all -y
 ```
 
 编写或修改流程用 [pmock-rpa-scripting](skills/pmock-rpa-scripting/SKILL.md)，管理云端模板和定时任务用 [pmock-rpa](skills/pmock-rpa/SKILL.md)。只安装脚本编写指南：
 
 ```bash
-npx skills@latest add https://github.com/PMOCK-dot/pmock-cli/tree/v0.2.2/skills --skill pmock-rpa-scripting -g -y
+npx skills@latest add "https://github.com/PMOCK-dot/pmock-cli/tree/v$(npm view pmock-cli@latest version)/skills" --skill pmock-rpa-scripting -g -y
 ```
 
 只配置了 MCP 时，可通过 `pmock_docs` 传 `{"command":"pmock-rpa-scripting"}` 阅读内置指南。追加主题名可读参考页，例如 `{"command":"pmock-rpa-scripting node-selection"}`。另两个主题为 `modular-patterns` 和 `flow-protocol`。
