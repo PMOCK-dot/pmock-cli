@@ -173,7 +173,7 @@ EXIT CODES
   3  runtime failure (network, timeout, 5xx, bad credentials)
 
 EXAMPLES
-  pmock-cli config init
+  pmock-cli auth login
   pmock-cli auth status
   pmock-cli phone list --page-size 10
   pmock-cli phone start --id 123

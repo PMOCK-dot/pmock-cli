@@ -157,7 +157,7 @@ func Load() (*Config, error) {
 // Validate checks that request signing is possible.
 func (c *Config) Validate() error {
 	if c.AccessKey == "" || c.SecretKey == "" {
-		return fmt.Errorf("no API credentials configured, run `pmock-cli config init` or set %s and %s",
+		return fmt.Errorf("no API credentials configured, run `pmock-cli auth login` with the PMOCK desktop client or set %s and %s",
 			EnvAccessKey, EnvSecretKey)
 	}
 	return nil

@@ -21,7 +21,7 @@ func newAuthCmd(g *globals) *cobra.Command {
 		Use:   "auth",
 		Short: "Authentication helpers",
 	}
-	cmd.AddCommand(newAuthStatusCmd(g))
+	cmd.AddCommand(newAuthStatusCmd(g), newAuthLoginCmd(g))
 	return cmd
 }
 
@@ -74,7 +74,7 @@ page size of one. Nothing is written and no phone is touched.`,
 				if apiErr.Code == 10123 {
 					fmt.Fprintln(cmd.ErrOrStderr(),
 						"Hint: the API rejected the access key. Check `pmock-cli config show`, "+
-							"re-run `pmock-cli config init`, or confirm the key is enabled in the PMOCK client.")
+							"run `pmock-cli auth login`, or confirm the key is enabled in the PMOCK client.")
 					return exitcode.New(exitcode.Runtime, err)
 				}
 				return exitcode.Businessf("%v", err)

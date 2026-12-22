@@ -14,18 +14,12 @@ metadata:
 
 ## 安装与配置
 
-```bash
-# 安装（macOS / Linux）
-npm install -g pmock-cli@latest
+1. 执行 `pmock-cli version`，缺少 CLI 时使用 `npm install -g pmock-cli@0.2.2`。切换已安装版本前先征得用户同意。
+2. 运行 `pmock-cli auth status`。已有凭据可用时请用户确认是否沿用，检查通过不代表团队一致。
+3. 首次接入、凭据失效或切换团队时，让用户在同一台电脑的 PMOCK 客户端登录目标团队。执行 `pmock-cli auth login`，等待用户在客户端选择并批准 API 密钥。拒绝、超时或失败时停止，不自动重试。
+4. 不要索取、读取或展示密钥及凭据文件。MCP 配置使用 `pmock-cli mcp`，不设置密钥。授权后执行 `pmock-cli doctor` 验证。
 
-# 写入 AK/SK（交互式，secret 不回显）
-pmock-cli config init
-
-# 非交互
-pmock-cli config init --access-key AK... --secret-key SK...
-```
-
-凭据保存在 `~/.pmock-cli/config.json`（0600）。CI 里优先用环境变量，优先级高于配置文件：
+客户端将 CLI 和 MCP 的共享凭据以明文保存在 `~/.pmock-cli/config.json`。CI 可由用户预先配置环境变量，优先级高于配置文件：
 
 | 变量 | 作用 |
 | --- | --- |

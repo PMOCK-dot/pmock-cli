@@ -44,13 +44,13 @@ PMOCK 开放 API 的命令行客户端。用团队的 **Access Key / Secret Key*
 **方式一 — 从 npm 安装（推荐，Windows / macOS / Linux 通用）：**
 
 ```bash
-npm install -g pmock-cli@latest
+npm install -g pmock-cli@0.2.2
 ```
 
 国内镜像如果还没同步，指定官方源：
 
 ```bash
-npm install -g pmock-cli@latest --registry=https://registry.npmjs.org
+npm install -g pmock-cli@0.2.2 --registry=https://registry.npmjs.org
 ```
 
 **方式二 — 从源码安装：**
@@ -66,7 +66,7 @@ sudo make install     # 装到 /usr/local/bin；不想用 sudo 就 PREFIX=$HOME/
 不想 clone 的话也可以直接：
 
 ```bash
-go install github.com/PMOCK-dot/pmock-cli@latest
+go install github.com/PMOCK-dot/pmock-cli@v0.2.2
 ```
 
 产物在 `$(go env GOPATH)/bin/pmock-cli`。
@@ -83,63 +83,47 @@ pmock-cli version
 
 #### 配置与使用
 
+在同一台电脑上打开支持授权的 PMOCK 客户端，登录目标团队。在「开发者与 AI 工具」中创建或启用一组 API 密钥。
+
 ```bash
-# 1. 配置 AK/SK（交互式，Secret 不回显）
-pmock-cli config init
-
-# 2. 检查配置和连通性
-pmock-cli doctor
-
-# 3. 查询设备
-pmock-cli phone list --page-num 1 --page-size 100
-
-# 4. 表格查看
+pmock-cli auth status    # 检查现有凭据是否可用
+pmock-cli auth login     # 首次配置、密钥失效或切换团队时执行
+pmock-cli doctor         # 验证配置和连通性
 pmock-cli phone list --format table
 ```
 
+执行 `auth login` 后，核对客户端弹窗中的团队、API 地址和密钥名称，在两分钟内确认。只批准你主动发起的请求。如果已有配置，确认后会替换其中的凭据。拒绝或过期不会写入配置。授权结果不包含密钥。
+
 ### 快速开始（AI Agent）
 
-> 以下步骤面向 AI Agent。部分步骤需要用户提供 AK/SK，可从 PMOCK 客户端的团队设置页获取。
+**第一步 — 安装 CLI**
 
-**第一步 — 安装**
-
-```bash
-npm install -g pmock-cli@latest
-```
-
-**第二步 — 配置 AK/SK**
+先说明将修改的文件。若已安装其他版本，切换前征得用户同意。
 
 ```bash
-pmock-cli config init --access-key "AK..." --secret-key "SK..."
+npm install -g pmock-cli@0.2.2
 ```
 
-也可以只用环境变量，不动配置文件：
+**第二步 — 配置 MCP 并请求本机授权**
 
-```bash
-export PMOCK_ACCESS_KEY="AK..."
-export PMOCK_SECRET_KEY="SK..."
-```
+按下方 [MCP 配置](#mcpai-agent-接入) 合并 stdio 服务，保留其他条目。执行 `pmock-cli auth status`。如果现有凭据可用，请用户确认是否沿用，验证通过无法证明当前团队一致。首次配置、凭据失效或切换团队时，请用户在本机 PMOCK 登录目标团队，执行 `pmock-cli auth login` 并等待用户在客户端确认。拒绝、超时或失败时停止。不要向用户索取密钥、读取凭据文件或将密钥放入 MCP 配置、命令参数或对话中。
 
-**第三步 — 验证**
+**第三步 — 验证接入**
 
-```bash
-pmock-cli doctor
-```
-
-`data.ok` 为 `true` 且 `checks` 里 `api` 通过，说明凭证、地址和网络都正常。
+运行 `pmock-cli doctor`，检查 `data.ok` 和 `api` 检查项。重新加载 MCP 服务，在 AI 客户端调用 `tools/list`，确认可以看到 `pmock_*` 工具。
 
 **第四步 — 安装 Skills（可选）**
 
 把技能包装进 Agent，让它知道什么时候该调哪条命令：
 
 ```bash
-npx skills@latest add PMOCK-dot/pmock-cli -g --all -y
+npx skills@latest add https://github.com/PMOCK-dot/pmock-cli/tree/v0.2.2/skills -g --all -y
 ```
 
 编写或修改流程用 [pmock-rpa-scripting](skills/pmock-rpa-scripting/SKILL.md)，管理云端模板和定时任务用 [pmock-rpa](skills/pmock-rpa/SKILL.md)。只安装脚本编写指南：
 
 ```bash
-npx skills@latest add PMOCK-dot/pmock-cli --skill pmock-rpa-scripting -g -y
+npx skills@latest add https://github.com/PMOCK-dot/pmock-cli/tree/v0.2.2/skills --skill pmock-rpa-scripting -g -y
 ```
 
 只配置了 MCP 时，可通过 `pmock_docs` 传 `{"command":"pmock-rpa-scripting"}` 阅读内置指南。追加主题名可读参考页，例如 `{"command":"pmock-rpa-scripting node-selection"}`。另两个主题为 `modular-patterns` 和 `flow-protocol`。
@@ -148,8 +132,10 @@ npx skills@latest add PMOCK-dot/pmock-cli --skill pmock-rpa-scripting -g -y
 
 ## 配置与环境变量
 
-`pmock-cli config init` 写入 `~/.pmock-cli/config.json`（Windows 为
+`pmock-cli auth login` 由本机客户端直接写入 `~/.pmock-cli/config.json`（Windows 为
 `%USERPROFILE%\.pmock-cli\config.json`），macOS / Linux 上权限 `0600`。
+
+配置文件包含明文凭据。同一系统用户下有读取权限的程序（包括 AI 助手）仍可读取它。不要共享该文件。若设置了覆盖凭据、配置路径或 API 地址的环境变量，`auth login` 会拒绝授权。已有配置使用其他 API 地址时请先自行检查，客户端不会自动把新密钥写入该配置。没有桌面客户端时，用户仍可在自己的终端交互执行 `pmock-cli config init`。
 
 CI、容器里用环境变量，优先级 **命令行参数 > 环境变量 > 配置文件 > 默认值**：
 
@@ -364,25 +350,6 @@ pmock-cli phone list --format table
 {
   "mcpServers": {
     "pmock": {
-      "command": "npx",
-      "args": ["-y", "pmock-cli@latest", "mcp"],
-      "env": {
-        "PMOCK_BASE_URL": "https://user.pmock.com/api",
-        "PMOCK_ACCESS_KEY": "AK...",
-        "PMOCK_SECRET_KEY": "SK..."
-      }
-    }
-  }
-}
-```
-
-`npx` 写法不需要先全局安装，Windows / macOS / Linux 都一样，版本也始终跟着 `@latest` 走。
-本机已经装了二进制的话，把 `command` 直接指向它更省事（启动更快，不依赖网络）：
-
-```json
-{
-  "mcpServers": {
-    "pmock": {
       "command": "pmock-cli",
       "args": ["mcp"]
     }
@@ -390,16 +357,7 @@ pmock-cli phone list --format table
 }
 ```
 
-说明：
-
-- 开放 API 工具需要 `PMOCK_ACCESS_KEY` / `PMOCK_SECRET_KEY`，可从 PMOCK 客户端获取
-- `PMOCK_BASE_URL` 可选，默认 `https://user.pmock.com/api`
-- 环境变量优先级高于配置文件（`~/.pmock-cli/config.json`）；`env` 块可以整个省略，先跑一次
-`pmock-cli config init` —— MCP 服务器和 CLI 共享同一份配置
-- Windows 上 npm 装出来的是 `pmock-cli.cmd` 垫片，个别客户端不经 shell、无法直接启动它
-（Node 18.20.2 起禁止直接 spawn `.cmd`/`.bat`）。这种情况把 `command` 换成 `cmd`、`args` 换成
-`["/c", "npx", "-y", "pmock-cli@latest", "mcp"]`，或者把 `command` 指向 `%APPDATA%\npm\node_modules\`
-下真实的 `pmock-cli.exe`
+CLI 和 MCP 共享 `pmock-cli auth login` 授权的本机配置。请勿设置密钥环境变量覆盖授权。如果 Windows 上的 MCP 客户端无法直接启动 `.cmd`，可把 `command` 换成 `cmd`、`args` 换成 `["/c", "pmock-cli", "mcp"]`，或直接指向已安装的 `pmock-cli.exe`。
 
 工具和每个动作要的参数字段，用 `pmock_help` / `pmock_docs` 查；CLI 侧对应 `pmock-cli docs <command>`。
 
