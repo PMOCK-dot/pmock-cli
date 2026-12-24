@@ -123,7 +123,9 @@ MCP SDK 把工具参数解码进 `map[string]any`，JSON 数字一律变成 `flo
 也可以走 Makefile：`make release RELEASE_VERSION=0.1.17`。不想动 formula 时加
 `--skip-formula`；CI 慢可以先发版，之后再 `--formula-only` 补。
 
-`release.yml` 只有一个入口，推 tag 后依次执行两个 job：
+推送 `v*` tag 后，`release.yml` 在构建前检查 tag 指向的提交是否已包含在
+`origin/main` 的历史中。未合入时，GitHub Release 和 npm 发布都会被阻止。
+允许 `main` 在打 tag 后继续前进，例如提交 Homebrew 配方。
 
 1. `goreleaser` — 生成 GitHub Release：
 
@@ -132,8 +134,8 @@ MCP SDK 把工具参数解码进 `map[string]any`，JSON 数字一律变成 `flo
    - windows/amd64
    - `checksums.txt`
 
-2. `publish-npm` — `needs: goreleaser`，构建并发布 npm 包，用的是
-   `NPM_TOKEN` secret。
+2. `npm-preflight` 与 `goreleaser` 并行检查 `NPM_TOKEN` 是否已配置。
+3. `publish-npm` 在 `goreleaser` 成功且 `NPM_TOKEN` 已配置时构建并发布 npm 包。
 
 `publish-npm` 放在 `release.yml` 而不是依赖 `npm.yml` 的 `release: published`：
 GoReleaser 用 `GITHUB_TOKEN` 创建 Release，而 GitHub 不会为这类 token 触发的事件
@@ -149,7 +151,10 @@ VERSION=0.1.6 ./scripts/publish-npm.sh
 ```
 
 也可以手动跑 `npm.yml`（workflow_dispatch，输入不带 `v` 的版本号），或在 GitHub 上
-手动发布 draft Release 触发它。单个平台失败不会阻塞 wrapper，但如果所有平台包都没
+手动发布 draft Release 触发它。两种方式都从对应的 tag 构建，并在构建前检查提交
+是否已合入 `origin/main`。手动输入的版本必须有对应的 `vX.Y.Z` tag。
+
+单个平台失败不会阻塞 wrapper，但如果所有平台包都没
 发出去，脚本会拒绝发布 wrapper（否则 `latest` 会指向一个装不起来的 CLI）。
 
 Windows 的 npm 平台包名是 `pmock-cli-windows-x64`：`pmock-cli-win32-x64` 这个
