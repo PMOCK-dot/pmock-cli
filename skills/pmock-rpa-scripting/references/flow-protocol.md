@@ -30,7 +30,7 @@
 
 ## 调用顺序
 
-新建或改变业务规则时，先按[业务流程确认](../SKILL.md#先和用户确认业务流程)画图并与用户核对。确认前可以只读检查，不执行 `screen act`、`editor edit`、`editor run` 或 `editor save`。图中的业务分支仍须在手机上核实。
+新建或改变业务规则时，先与用户[确认业务流程](../SKILL.md#先和用户确认业务流程)：简单业务用一行箭头说明，复杂业务画图核对分支。确认前可以只读检查，不执行 `screen act`、`editor edit`、`editor run` 或 `editor save`。两种情况下，页面交互都须在手机上逐步核实。
 
 - `editor sessions` → `editor info` → `editor get`：确认目标并记录原图。多会话无法区分时先澄清。只读排查到此可结合报错、`screen observe` 或 `editor validate` 分析，不能写入、试跑或保存。
 - 新增或改动页面交互时，逐步执行 `screen observe` → 经授权 `screen act`（`record:false`）→ `screen observe` 核实结果 → `editor edit`。用户手动操作时也要观察前后状态。只改变量声明等不涉及页面交互的字段时，核对原图后可直接编辑。

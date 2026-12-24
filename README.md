@@ -403,7 +403,7 @@ pmock-cli rpa editor validate --session-id e7
 | `pmock_rpa_editor` | `sessions`、`info`、`get`、`edit`、`validate`、`run`、`save` |
 | `pmock_rpa_screen` | `observe`、`act` |
 
-新建流程或调整业务规则时，AI 会先从一笔实际业务了解输入、判断依据和结果去向，画出[业务流程图](skills/pmock-rpa-scripting/SKILL.md#先和用户确认业务流程)，和用户核对自动化范围、异常处理及人工接手点。仅梳理业务无需连接手机。
+新建流程或调整业务规则时，AI 会先和用户[确认业务流程](skills/pmock-rpa-scripting/SKILL.md#先和用户确认业务流程)。简单业务用一行「输入 → 操作 → 预期结果」确认即可；复杂业务则结合实际案例画流程图，核对判断条件、异常处理和人工接手点。仅梳理业务无需连接手机。
 
 新增或修改页面交互时，先在目标手机上 `screen observe` 核对元素，在授权范围内用 `screen act` 单步操作，再次观察确认结果后才写入。未进入的页面不猜写。`record:false` 仍会操作手机；已授权录制的步骤无需重复添加。
 
