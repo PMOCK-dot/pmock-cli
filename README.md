@@ -389,9 +389,10 @@ Bearer token 上报。客户端没启动、端口/token 过期或请求超时都
 
 ```bash
 pmock-cli rpa editor sessions
-pmock-cli rpa editor edit --describe
+pmock-cli rpa editor info --session-id e7
 pmock-cli rpa editor get --session-id e7
 pmock-cli rpa screen observe --session-id e7 --json '{"image":true}'
+pmock-cli rpa editor edit --describe
 pmock-cli rpa editor validate --session-id e7
 ```
 
@@ -402,7 +403,9 @@ pmock-cli rpa editor validate --session-id e7
 | `pmock_rpa_editor` | `sessions`、`info`、`get`、`edit`、`validate`、`run`、`save` |
 | `pmock_rpa_screen` | `observe`、`act` |
 
-例如先向 `pmock_rpa_editor` 传 `{"action":"edit","describe":true}` 查看参数，再将操作放进 `params.ops`，将会话 ID 放进 `params.sessionId`。保存需在编辑器确认。执行超时请先检查流程或设备状态，避免重复操作。
+新增或修改页面交互时，先在目标手机上 `screen observe` 核对元素，在授权范围内用 `screen act` 单步操作，再次观察确认结果后才写入。未进入的页面不猜写。`record:false` 仍会操作手机；已授权录制的步骤无需重复添加。
+
+向 `pmock_rpa_editor` 传 `{"action":"edit","describe":true}` 可查看参数。`edit` 通过 `params.ops` 直接修改 `params.sessionId` 指定的当前流程。每批写入后用 `get` 回读，再用 `validate` 检查结构。结构校验不代表整图运行成功。`save` 需在编辑器确认。执行超时先检查流程和设备状态，避免重复操作。
 
 ## 项目结构
 

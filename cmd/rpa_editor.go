@@ -18,8 +18,8 @@ type localGroup struct {
 }
 
 var editorGroups = []localGroup{
-	{"editor", "Work on an open PMOCK RPA flow. Enable AI collaboration first. Start with sessions and info; edit with params.ops, validate before run, save requests user confirmation.", []string{"sessions", "info", "get", "edit", "validate", "run", "save"}},
-	{"screen", "Observe the phone in an open PMOCK RPA editor or perform one action. Observe before acting; refresh refs after every action. Use params.image for screenshots.", []string{"observe", "act"}},
+	{"editor", "Enable AI collaboration in the RPA editor. Start with sessions, info and get. Verify new or changed UI steps on the phone with pmock_rpa_screen before editing the open flow via params.ops. Check structure with validate before run. Save requests user confirmation.", []string{"sessions", "info", "get", "edit", "validate", "run", "save"}},
+	{"screen", "Observe the phone before each authorized action and again afterwards to refresh refs and verify the result. Even with record=false, act operates the phone. Record only when authorized; do not add recorded steps twice. Use params.image for screenshots.", []string{"observe", "act"}},
 }
 
 func (g localGroup) operation(action string) string {
