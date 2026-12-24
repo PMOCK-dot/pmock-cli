@@ -18,7 +18,7 @@ type localGroup struct {
 }
 
 var editorGroups = []localGroup{
-	{"editor", "Enable AI collaboration in the RPA editor. Start with sessions, info and get. Verify new or changed UI steps on the phone with pmock_rpa_screen before editing the open flow via params.ops. Check structure with validate before run. Save requests user confirmation.", []string{"sessions", "info", "get", "edit", "validate", "run", "save"}},
+	{"editor", "Confirm a business flowchart with the user for new flows or changed business rules. Enable AI collaboration in the RPA editor. Start with sessions, info and get. Verify new or changed UI steps on the phone with pmock_rpa_screen before editing the open flow via params.ops. Check structure with validate before run. Save requests user confirmation.", []string{"sessions", "info", "get", "edit", "validate", "run", "save"}},
 	{"screen", "Observe the phone before each authorized action and again afterwards to refresh refs and verify the result. Even with record=false, act operates the phone. Record only when authorized; do not add recorded steps twice. Use params.image for screenshots.", []string{"observe", "act"}},
 }
 

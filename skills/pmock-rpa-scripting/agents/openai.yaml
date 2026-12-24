@@ -1,4 +1,4 @@
 interface:
   display_name: "PMOCK RPA Scripting"
-  short_description: "逐页核实手机操作，编写和校验 PMOCK RPA 流程"
-  default_prompt: "使用 $pmock-rpa-scripting 编写并验证这个 PMOCK RPA 流程，逐页观察，在授权范围内单步操作，重新观察确认结果后再写入。未到达的页面不猜写。使用元素等待和元素定位，禁止固定等待和坐标定位。"
+  short_description: "梳理业务流程，逐页核实并编写 PMOCK RPA 脚本"
+  default_prompt: "使用 $pmock-rpa-scripting 编写并验证这个 PMOCK RPA 流程。新建或改变业务规则时，先用实际业务示例画流程图，和我确认判断条件、异常处理和人工接手点。逐页观察，在授权范围内单步操作，重新观察确认结果后再写入。未到达的页面不猜写。优先用元素判断页面状态和定位目标，按业务需求和实测结果选择计时、坐标或区域手势。"

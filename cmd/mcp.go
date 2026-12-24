@@ -32,6 +32,7 @@ import (
 
 const mcpInstructions = "PMOCK cloud phone management via pmock-cli. " +
 	"For local RPA authoring read pmock_docs with command pmock-rpa-scripting, then use pmock_rpa_editor and pmock_rpa_screen with describe=true for the action schema; these take direct params and require an open editor with AI collaboration enabled. " +
+	"For new RPA workflows or changed business rules, map a real example into a flowchart showing decisions, outputs and human handoffs. Confirm it with the user before device actions or writes. " +
 	"For UI steps, observe the actual page, perform the authorized action and observe the result before editing. Never guess selectors or steps on unseen pages. " +
 	"Each tool dispatches on an 'action' parameter; pass CLI flags via the 'params' object " +
 	"(keys are flag names without '--', values are string/number/boolean/array; nested " +
