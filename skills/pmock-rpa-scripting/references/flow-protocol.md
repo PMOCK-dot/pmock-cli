@@ -2,7 +2,6 @@
 
 以当前 `pmock-cli mcp` 的实际返回为准；本文件用于避免常见的结构性错误。
 
-
 ## 节点动作码
 
 `add_step` 的 `step.type` 是协议动作码（数字），不是编辑器里的 `NodeType` 字符串。每个节点的适用场景、区分方式和关键字段见 [node-selection.md](node-selection.md)。
@@ -10,7 +9,7 @@
 特别注意：
 
 - 点击 `1`、双击 `2`、滑动 `3`、拖动 `4`、输入 `5`、长按 `6`、APP 操作 `7`、按键 `10`。
-- 点击、双击、长按、滑动、拖动必须元素定位：`posType:1` + `condBox`；禁止 `posType:2` 固定坐标和 `posType:3` 随机范围坐标。
+- 点击、双击、长按、滑动、拖动必须元素定位：`posType:1` + `condBox`；禁止 `posType:2` 固定坐标和 `posType:3` 随机范围坐标。滑动、拖动须额外确认终点也用元素条件，不能只检查起点。
 - 等待只使用 `type:99` + `condBox`（等待元素）；`type:99` 不带 `condBox` 是等待时间，禁止生成。
 - IF 使用 `101`，循环和模块容器使用 `1000`，退出循环和开始/结束使用 `0`。
 - IF 和循环分别用 `add_if`、`wrap_loop` 创建，不要手工拼内部结构。
@@ -28,6 +27,12 @@
 | `editor validate` | 检查结构、分支、作用域、变量和协议问题 |
 | `editor run` | 在真机运行整条流程并返回每步状态 |
 | `editor save` | 请求用户确认保存模板；用户可能拒绝 |
+
+## 调用顺序
+
+- `editor sessions` → `editor info` → `editor get`：确认目标并记录原图。多会话无法区分时先澄清。只读排查到此可结合报错、`screen observe` 或 `editor validate` 分析，不能写入、试跑或保存。
+- 草稿只用 `editor edit` 写入。每批写入（含授权录制）都先 `editor get` 对照实际差异，再 `editor validate` 检查结构。**即使写入返回错误，也可能已改变草稿**，不要重发整批。回读失败、发现意外改动或校验未通过时，不继续运行或保存。
+- 参数不明时按顶层 `describe:true` 查询当前动作。不能假设有局部运行、自动修复或额外查询参数。
 
 ## 流程结构
 
@@ -72,7 +77,7 @@
 {"action":"edit","params":{"sessionId":"e7","ops":[{"op":"add_step","step":{"type":99,"name":"等待搜索框","condBox":{"condList":[[{"field":"resource-id","op":"EQ","value":"com.app:id/search"}]]}}}]}}
 ```
 
-将会话和元素 ID 换成实际值。下列片段只表示单个操作。
+将会话和元素 ID 换成实际值。下列片段展示单个操作或一批 `ops`，不要把数组再嵌套一层。
 
 所有操作按数组顺序执行，整批只产生一条撤销记录。新增步骤可用 `after: "$prev"` 引用同批上一个新增步骤。
 
@@ -94,52 +99,44 @@
 }
 ```
 
-- `after` 省略时接在当前主线链尾。
+- `after` 省略时接在当前主线链尾。局部插入时明确指定原步骤和出口，避免影响其他开放分支。
 - `after` 是 IF 时必须指定 `branch`：case 序号或 `"else"`。
 - 普通步骤用 `"ok"` / `"fail"`。
 - 点击、双击、长按、滑动、拖动的手工步骤必须带 `posType:1` 和元素 `condBox`；不能只写 `type` 和 `name`。
 - 等待元素必须带 `condBox`；仅写 `type:99` 会变成固定等待，禁止。
-- 能用 `screen act` 的 `params.record` 录出的动作，优先录制，不要手写所有字段。
+- 滑动、拖动仅在协议支持且起止元素都已唯一确认时用 `add_step` 写草稿。字段未知先核实，不用 `screen act` 试录。
 
 ### add_if
 
-```json
-{
-  "op":"add_if",
-  "id":"guard_popup",
-  "name":"[守卫] 可选弹窗",
-  "cases":[
-    {"element":{"text":"Not now"}},
-    {"element":{"selector":[{"field":"content-desc","op":"LIKE","value":"Close"}]}}
-  ],
-  "else":null
-}
-```
-
-- `cases` 必须非空。
-- 每个 case 只能给 `condBox` 或 `variable` 之一（工具也接受 `element` 简写）。
-- 不填 `to`：命中后继续到 IF 后面的主线。
-- `to: null`：命中后结束。
-- `else` 不填：不命中时继续到 IF 后面的主线；`null` 表示结束。
-- `to` / `else` 指向的目标必须与 IF 在同一层。
-
-给 IF 的分支加步骤（点击仍必须元素定位）：
+示例：守卫容器内已有 `guard_ready`（等待“关闭按钮或搜索入口”）→ `search_ready`（等待搜索入口）。在这条成功边上插入 IF，再只给第一个 case 加关闭动作。以下两项按顺序放入同一批 `params.ops`；示例 ID 和元素条件须换成实际值。
 
 ```json
-{
-  "op":"add_step",
-  "after":"guard_popup",
-  "branch":1,
-  "step":{
-    "type":1,
-    "name":"[守卫] 关闭弹窗",
-    "posType":1,
-    "condBox":{
-      "condList":[[{"field":"resource-id","op":"EQ","value":"com.app:id/close"}]]
+[
+  {
+    "op":"add_if",
+    "after":"guard_ready",
+    "branch":"ok",
+    "id":"guard_popup",
+    "name":"[守卫] 可选弹窗",
+    "cases":[{"condBox":{"condList":[[{"field":"resource-id","op":"EQ","value":"com.app:id/close"}]]}}]
+  },
+  {
+    "op":"add_step",
+    "after":"guard_popup",
+    "branch":1,
+    "step":{
+      "type":1,
+      "name":"[守卫] 关闭弹窗",
+      "posType":1,
+      "condBox":{"condList":[[{"field":"resource-id","op":"EQ","value":"com.app:id/close"}]]}
     }
   }
-}
+]
 ```
+
+- `cases` 必须非空。每个 case 只能给 `condBox` 或 `variable` 之一（也接受 `element` 简写）。`branch:1` 是第一个 case。
+- 不填 `to` / `else` 时继承插入前的后继；显式 `null` 代表结束该路径，不能用来表示“跳过关闭并继续搜索”。显式目标必须与 IF 同层。
+- 回读检查 `condList[0].ifOk` → 关闭 → `search_ready`，`ifFail`（else）→ `search_ready`。IF 自身的 `ifOk` 不用。由父层的守卫容器成功边进入搜索模块，不能从 IF 跨层跳转。
 
 ### update_step / remove_step / connect
 
@@ -150,17 +147,19 @@
 ### set_params / remove_params
 
 ```json
-{"op":"set_params","params":[{"name":"keyword","type":"string","required":true,"defaultValue":"","description":"搜索关键词"}]}
+{"op":"set_params","params":[{"name":"keyword","type":"string","required":true,"defaultValue":"咖啡","description":"搜索关键词"}]}
 ```
 
-- 参数名使用字母、数字、下划线，且不能以数字开头。
+- `set_params` 按名称合并。先核实现有参数，兼容时复用，缺失时只补所需声明；同名含义不同时先澄清。参数名使用字母、数字、下划线，且不能以数字开头。
 - 流程中用 `${name}` 引用变量；参数声明处不要写 `${}`。
 - 循环的 `envParam` / `idxParam` 是循环局部变量，不需要在顶层重复声明。
 - 不要使用未声明的变量；`editor validate` 会报错。
 
+例如原输入节点为 `type:5`、`text` 为“咖啡”。只把关键词改为变量时，若缺少 `keyword`，按上例保留原有的非敏感关键词作为默认值；不要把示例词带到其他流程。若没有可用值，说明试跑还需提供什么，不拿空值试跑。确认 ID 后用 `{"op":"update_step","id":"input_keyword","patch":{"text":"${keyword}"}}`。回读确认除目标值和必要的参数声明外，原有字段、入口及搜索失败到清理的连线都未改变。
+
 ### wrap_loop
 
-`wrap_loop` 既创建真实重复循环，也创建模块容器。**每个命名模块都必须是独立 `type:1000` 容器**，并嵌套在 `[主流程]` 或父模块容器内。
+`wrap_loop` 既创建真实重复循环，也创建模块容器。**新建的每个命名模块都必须是独立 `type:1000` 容器**，并嵌套在 `[主流程]` 或父模块容器内。
 
 单次模块：
 
@@ -187,7 +186,7 @@
 }
 ```
 
-- `ids` 必须是同一层、按执行顺序连续排列的步骤或容器；不能跨层选择，也不能只选一部分。
+- `wrap_loop` 会按 `ids` 重串 `ifOk` 并清空 `ifFail`。只包装同层连续、无额外入口、分支、失败或跳过出口的线性片段。已有 IF、跳转、清理路径优先原位修改，详见 [模块模式](modular-patterns.md)。
 - `boxType`：
   - `1`：次数循环；单次模块和固定次数业务循环都用它
   - `2`：元素循环，使用 `condBox`
@@ -211,7 +210,7 @@
 - 外层列表是 OR，内层列表是 AND。
 - 常见字段：`text`、`content-desc`、`resource-id`、`class`、`package`。
 - 常见操作：`EQ`、`LIKE`、`LIKE_LEFT`、`LIKE_RIGHT`。
-- 精确文本 `EQ` 容易因语言或版本变化失效；优先 `LIKE` 或准备多个候选 case。
+- 优先稳定的 resource-id。文本可能随语言、版本变化；用 `LIKE` 或候选条件时，必须确认组合后只匹配预期操作目标。
 - 避免 `index` 定位；节点顺序变化时流程会漂移。
 
 变量条件示例：
@@ -228,10 +227,11 @@
 
 `editor validate` 不一定能识别以下写法，必须结合 `editor get` 自查：
 
-- 是否存在 `type:99` 且没有 `condBox` 的等待时间节点。
+- 对照原图检查参数、入口、成功、失败、跳过、IF 各出口、容器边界及原后继，区分本次修改和已有问题。
+- 是否存在 `type:99` 且 `condBox` 缺失、为空或没有有效条件的等待时间节点。
 - 是否存在 `posType:2` 或 `posType:3` 的点击、双击、长按、滑动、拖动。
-- 是否存在固定 `{x,y}`、固定 `from/to` 或屏幕比例换算坐标。
-- 每个命名模块是否都有独立 `type:1000` 容器，而不是只靠步骤名前缀分段。
+- 是否存在固定 `{x,y}`、固定 `from/to` 或屏幕比例换算坐标。滑动、拖动要核对两个端点，不能漏掉终点坐标。
+- 新建的每个命名模块是否都有独立 `type:1000` 容器，而不是只靠步骤名前缀分段。
 - 单次模块是否使用 `boxType:1`、`timesRange:["1","1"]`。
 - 模块容器是否嵌套在 `[主流程]` 或明确的父模块容器内，模块之间是否有跨容器连线。
 - 模块内部步骤是否都在自己的 `actions` 作用域中，子模块是否正确嵌套在父模块内。
@@ -255,14 +255,31 @@
 
 ## screen act 的录制参数（params.record）
 
-- `record: true`：把动作接到当前主线链尾；尾部 IF 的开放分支会一起汇合到新步骤。
-- `record: {after, branch}`：把动作放到指定步骤的分支。`branch` 对普通步骤是 `ok`/`fail`，对 IF 是 case 序号或 `"else"`。
-- 点击、双击、长按必须带元素 `target`；滑动必须带滑动区域 `target` 和 `direction`；等待必须带等待元素 `target`。不要录制 `{x,y}`、固定 `from/to` 或无目标等待。
-- 只有成功执行的动作才会录制；动作仍可能已在手机上发生但录制失败，需重新观察并修正。
-- 输入 `${name}` 时，工具会把它按变量默认值输入，并录制为变量引用；不要用变量替代用户没有提供的敏感值。
+`screen act` 仅用于授权的真机单步操作。`record:false` 不写草稿，但仍操作手机。录制另需写入授权；先核实 [节点适用场景](node-selection.md) 中的目标唯一性和录制范围。
 
-## 真机运行
+- `record:true`：接到主线尾部，尾部 IF 的开放分支可能一起汇合到新步骤。未经核对不要用它修改已有分支。
+- `record:{after, branch}`：插入指定分支。普通步骤用 `ok` / `fail`，IF 用从 1 开始的 case 序号或 `"else"`。
+- 点击、双击、长按、输入聚焦和等待都用已核实的显式元素条件，不能用可能退回坐标的 `ref`。禁止执行或录制 `screen act swipe`，即使传了区域和方向也会生成坐标。
+- 输入 `${name}` 时确认实际默认值适合测试，不使用未经授权的敏感值。动作后重新观察，录制后回读并校验，不能只凭成功回执判断写入正确。
 
-`editor run` 会先校验，再在真机执行完整流程。失败时会返回失败时的屏幕；据此定位到具体模块，修复后重跑。不要只看 `editor validate` 通过就声称流程可用。
+## 中断恢复
 
-`editor save` 会打开用户确认流程；用户拒绝时只报告结果，不要重复调用。
+遇到超时、`RECORD_FAILED`、`OBSERVE_FAILED`、连接断开或用户接管时，停止发动作，不能重复点击、重发整批或重跑整图。用户接管时等用户明确交还控制再继续。恢复后重新确认会话，废弃旧引用，核对最新屏幕、业务结果和 `editor get` 的草稿差异。
+
+| 核实结果 | 下一步 |
+| --- | --- |
+| 动作已生效 | 不重做。草稿已正确写入就只校验；若原本要求录制且确实缺步骤，只用 `editor edit` 补缺失部分，再回读、校验。 |
+| 确认未生效 | 先核对草稿是否部分写入并排除原因。仅在原授权仍有效、起始状态和目标均已复核时考虑重试缺失动作。 |
+| 结果未知、证据冲突或无法读取 | 暂停，说明最后确认的步骤、尚缺的证据；不能把缺少录制、屏幕没变化或超时当作未执行。 |
+
+## 真机运行、保存与交付
+
+`editor run` 运行整图。先回读、校验，确认设备、测试数据、所有可达分支和副作用都在授权范围内。只授权搜索但后续可能提交时，不运行原图，不临时断线、删步骤或假设运行能中途停止。仅在用户另行授权的独立安全副本上重新核对会话、范围和校验结果后试跑。失败先定位实际停点与业务结果，按中断恢复处理。
+
+仅按用户保存要求单独调用 `editor save`。用户拒绝就报告未保存，不重试；没有确认结果时标为未知。交付时分列：
+
+- **已写入**：实际回读到的改动，或只读、未写入、待核实。
+- **校验结果**：是否执行、错误和警告。结构通过不等于实跑成功。
+- **实跑路径**：设备或副本、实际命中的分支、业务结果与失败位置；没跑就写“未真机验证”。
+- **未覆盖路径**：未命中的分支、未验证的状态和阻塞条件。
+- **保存状态**：未请求、待确认、已保存、已拒绝或未知。
