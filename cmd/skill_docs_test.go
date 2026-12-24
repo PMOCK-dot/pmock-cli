@@ -41,18 +41,22 @@ func TestReadReference(t *testing.T) {
 func TestMCPDocsRPAScripting(t *testing.T) {
 	s := &mcpServer{catalog: testCatalog(t), skills: testSkills(t)}
 	for query, want := range map[string]string{
-		"":                                     "pmock-rpa-scripting",
-		"pmock-rpa-scripting":                  "pmock_rpa_screen",
-		"pmock-rpa-scripting flow-protocol":    "params.ops",
-		"pmock-rpa-scripting node-selection":   "节点适用场景",
-		"pmock-rpa-scripting modular-patterns": "模块模式",
+		"":                                   "pmock-rpa-scripting",
+		"pmock-rpa-scripting":                "pmock_rpa_screen",
+		"pmock-rpa-scripting flow-protocol":  "params.ops",
+		"pmock-rpa-scripting node-selection": "节点适用场景",
 	} {
 		res := s.docsResult(query)
 		if res.IsError || !strings.Contains(resultText(t, res), want) {
 			t.Errorf("pmock_docs(%q) missing %q", query, want)
 		}
 	}
-	for _, query := range []string{"pmock-rpa-scripting missing", "pmock-rpa-scripting ../SKILL", "pmock-rpa-scripting flow-protocol extra"} {
+	for _, query := range []string{
+		"pmock-rpa-scripting modular-patterns",
+		"pmock-rpa-scripting missing",
+		"pmock-rpa-scripting ../SKILL",
+		"pmock-rpa-scripting flow-protocol extra",
+	} {
 		if !s.docsResult(query).IsError {
 			t.Errorf("accepted unknown page %q", query)
 		}

@@ -126,7 +126,7 @@ npx skills@latest add "https://github.com/PMOCK-dot/pmock-cli/tree/v$(npm view p
 npx skills@latest add "https://github.com/PMOCK-dot/pmock-cli/tree/v$(npm view pmock-cli@latest version)/skills" --skill pmock-rpa-scripting -g -y
 ```
 
-只配置了 MCP 时，可通过 `pmock_docs` 传 `{"command":"pmock-rpa-scripting"}` 阅读内置指南。追加主题名可读参考页，例如 `{"command":"pmock-rpa-scripting node-selection"}`。另两个主题为 `modular-patterns` 和 `flow-protocol`。
+只配置了 MCP 时，可通过 `pmock_docs` 传 `{"command":"pmock-rpa-scripting"}` 阅读内置指南。追加主题名可读参考页，例如 `{"command":"pmock-rpa-scripting node-selection"}`。另一个主题为 `flow-protocol`。
 
 ---
 
