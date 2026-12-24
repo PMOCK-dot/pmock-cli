@@ -28,13 +28,17 @@ main.go                  # go:embed openapi/*.yaml
 cmd/                     # Cobra 命令树、MCP Server、doctor
 internal/spec/           # OpenAPI 解析、overlay、命令/flags 生成
 internal/client/         # AK/SK 签名、HTTP、重试、信封
-internal/clientbridge/   # 向本机 PMOCK 客户端上报 Agent 活动/数据变更
+internal/clientbridge/   # 上报 Agent 活动和数据变更、调用本地 RPA 编辑器
 internal/config/         # ~/.pmock-cli/config.json
 internal/output/         # 分页折叠、脱敏、json/pretty/table
 internal/phonefile/      # 多段上传
+internal/progress/       # 长任务进度
+internal/skillgen/       # 从命令目录生成技能参考文档
 openapi/                 # vendored spec + overlay.yaml
-skills/                  # 预留
+docs/                    # 安装配置、命令示例与 MCP 接入
+skills/                  # Agent 技能（命令参考自动生成，通用和脚本指南手写）
 scripts/                 # install / package / build-npm / publish-npm
+Formula/                 # Homebrew formula
 ```
 
 ## spec 驱动
